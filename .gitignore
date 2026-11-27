@@ -10,3 +10,9 @@
 *.log
 *.out
 *.toc
+*.knit.md
+*.tex
+*.log
+*.aux
+*.out
+*.toc

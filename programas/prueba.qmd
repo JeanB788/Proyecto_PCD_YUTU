@@ -1,0 +1,79 @@
+---
+title: "Prueba de Reproducibilidad — Proyecto P7"
+subtitle: "Títulos y popularidad de videos en tendencia en YouTube (México)"
+author: "Equipo P7"
+date: today
+format:
+  pdf:
+    toc: true
+    number-sections: true
+    colorlinks: true
+    geometry:
+      - margin=2.5cm
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+## Carga de librerías y datos
+
+```{r}
+#| label: carga-datos
+library(tidyverse)
+library(jsonlite)
+library(knitr)
+
+# Ruta relativa desde reporte/ hacia data/raw/
+datos_raw <- read_csv("../data/raw/MXvideos.csv", locale = locale(encoding = "Latin1"))
+categorias_json <- fromJSON("../data/raw/MX_category_id.json")
+
+cat_df <- tibble(
+  category_id = as.numeric(categorias_json$items$id),
+  categoria = categorias_json$items$snippet$title
+)
+```
+
+```{r}
+#| label: limpieza-prueba
+datos_prueba <- datos_raw |>
+  left_join(cat_df, by = "category_id") |>
+  group_by(video_id) |>
+  slice_max(order_by = views, n = 1, with_ties = FALSE) |>
+  ungroup() |>
+  mutate(
+    longitud_caracteres = str_length(title),
+    longitud_palabras = str_count(title, "\\S+"),
+    letras_totales = str_count(title, "[A-Za-zÁÉÍÓÚáéíóúÑñ]"),
+    letras_mayusculas = str_count(title, "[A-ZÁÉÍÓÚÑ]"),
+    prop_mayusculas = if_else(letras_totales > 0, letras_mayusculas / letras_totales, 0),
+    tiene_exclamacion = str_detect(title, "[!¡]"),
+    tasa_interaccion = (likes + dislikes + comment_count) / views
+  )
+
+resumen <- tibble(
+  Metrica = c("Registros crudos", "Videos únicos", "Mediana de vistas", "Longitud media (caracteres)"),
+  Valor = c(
+    nrow(datos_raw),
+    nrow(datos_prueba),
+    median(datos_prueba$views, na.rm = TRUE),
+    round(mean(datos_prueba$longitud_caracteres, na.rm = TRUE), 2)
+  )
+)
+
+kable(resumen, caption = "Resumen inicial del conjunto de datos MXvideos")
+```
+
+```{r}
+#| label: fig-vistas-exclamacion
+#| fig-cap: "Distribución de vistas (escala log10) según uso de signos de exclamación"
+ggplot(datos_prueba, aes(x = tiene_exclamacion, y = views, fill = tiene_exclamacion)) +
+  geom_boxplot(alpha = 0.7, show.legend = FALSE) +
+  scale_y_log10(labels = scales::comma) +
+  scale_x_discrete(labels = c("FALSE" = "Sin exclamación", "TRUE" = "Con exclamación")) +
+  labs(
+    x = "Presencia de signos de exclamación (! / ¡)",
+    y = "Vistas máximas (escala log10)"
+  ) +
+  theme_minimal()
+```
