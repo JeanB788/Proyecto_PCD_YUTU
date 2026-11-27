@@ -1,0 +1,12 @@
+# Archivos temporales de R y RStudio
+.Rproj.user
+.Rhistory
+.RData
+.Ruserdata
+
+# Salidas temporales de Quarto y LaTeX
+*_files/
+*.aux
+*.log
+*.out
+*.toc
