@@ -1,0 +1,46 @@
+---
+title: "Prueba de Funcionamiento: Quarto + R en VS Code"
+author: "Equipo P7"
+format:
+  html:
+    toc: true
+    code-fold: true
+execute:
+  echo: true
+  warning: false
+---
+
+## 1. Simulación de datos de prueba
+
+Generamos una muestra sintética de 200 videos con longitud de título y vistas para validar que **R** y **ggplot2** ejecutan sin errores.
+
+```{r}
+#| label: datos-simulados
+library(ggplot2)
+
+set.seed(42)
+datos_prueba <- data.frame(
+  longitud_titulo = sample(15:90, 200, replace = TRUE),
+  vistas = round(rlnorm(200, meanlog = 11, sdlog = 1.2))
+)
+
+mediana_vistas <- format(median(datos_prueba$vistas), big.mark = ",")
+```
+
+El conjunto de prueba tiene **`r nrow(datos_prueba)` observaciones** y una mediana de **`r mediana_vistas` vistas** (valores calculados dinámicamente desde R).
+
+## 2. Visualización de prueba
+
+```{r}
+#| label: fig-prueba
+#| fig-cap: "Distribución logarítmica de vistas simuladas."
+
+ggplot(datos_prueba, aes(x = log10(vistas))) +
+  geom_histogram(bins = 20, fill = "#2b5c8f", color = "white") +
+  labs(
+    title = "Validación de gráfico con ggplot2",
+    x = "log10(Vistas)",
+    y = "Frecuencia"
+  ) +
+  theme_minimal()
+```
