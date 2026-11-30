@@ -1,0 +1,377 @@
+---
+title: "Títulos y popularidad de videos en tendencia en YouTube (México)"
+author: "Equipo P7"
+date: today
+lang: es
+format:
+  pdf:
+    toc: true
+    number-sections: true
+    colorlinks: true
+    geometry:
+      - margin=2.5cm
+    fontsize: 11pt
+  html:
+    toc: true
+    toc-depth: 3
+    number-sections: true
+    code-fold: true
+    embed-resources: true
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+# Planteamiento del problema
+
+YouTube es una plataforma en la que los creadores de contenido y las empresas buscan atraer la atención de las audiencias. El título es uno de los elementos que presenta un video ante los usuarios; sin embargo, no siempre se sabe si ciertas características de su redacción están asociadas con un mayor número de visualizaciones o con una mayor interacción.
+
+Este proyecto analizará la relación entre las características textuales de los títulos de videos de YouTube y su popularidad, utilizando el conjunto de datos `MXvideos.csv`, correspondiente a videos de México que aparecieron en tendencias.
+
+El análisis se enfocará en tres características del título:
+
+- **Longitud:** cantidad de caracteres.
+- **Uso de mayúsculas:** proporción de letras mayúsculas entre las letras del título.
+- **Signos de exclamación:** cantidad de signos `!` presentes en el título.
+
+La popularidad se estudiará principalmente mediante las visualizaciones (`views`) y una tasa de interacción definida para este proyecto.
+## Pregunta de investigación
+
+**¿Existe una asociación entre las características textuales de los títulos de los videos de YouTube (longitud, uso de mayúsculas y signos de exclamación) y su popularidad, medida mediante visualizaciones y tasa de interacción, y cómo varía esta relación entre las diferentes categorías de contenido?**
+
+# ¿Qué vamos a investigar?
+
+Se investigará si la longitud de los títulos, el uso de mayúsculas y la presencia de signos de exclamación presentan asociaciones estadísticas con las visualizaciones y la interacción de los videos. También se explorará si estas asociaciones varían entre las categorías de contenido.
+
+## Objetivo general
+
+Analizar la relación entre las características textuales de los títulos de videos de YouTube y su popularidad, mediante técnicas estadísticas que permitan identificar patrones y asociaciones en las visualizaciones y la interacción de los usuarios.
+
+## Objetivos de investigación
+
+1. Identificar y describir las características textuales de los títulos.
+2. Describir la distribución de visualizaciones, likes, dislikes y comentarios.
+3. Evaluar la asociación entre la longitud de los títulos y las visualizaciones.
+4. Comparar la popularidad y la interacción entre videos cuyos títulos utilizan mayúsculas o signos de exclamación y aquellos que no.
+5. Explorar diferencias en los patrones entre categorías de videos.
+6. Interpretar los resultados considerando la incertidumbre, los sesgos y las limitaciones del conjunto de datos.
+
+# ¿Por qué es valioso?
+
+La investigación puede aportar evidencia útil para comprender cómo se relaciona la presentación textual de un video con el comportamiento de las audiencias digitales.
+
+- **Creadores de contenido:** puede ofrecer información para tomar decisiones editoriales basadas en datos.
+- **Marketing digital:** puede contribuir al diseño y evaluación de estrategias de comunicación.
+- **Empresas y organizaciones:** puede ayudar a comprender patrones de interacción con contenido audiovisual.
+- **Investigación:** permite aplicar técnicas de limpieza, análisis exploratorio e inferencia estadística a un problema real.
+
+El estudio no pretende demostrar que una característica del título cause más visualizaciones. Su propósito es identificar asociaciones en los datos disponibles.
+
+# Descripción del conjunto de datos
+
+El archivo utilizado es `MXvideos.csv`, un conjunto de registros de videos de YouTube en tendencia en México. La unidad de observación original es un **video en una fecha de tendencia**; por ello, un mismo video puede aparecer en más de un registro si permaneció en tendencias durante varios días.
+
+Entre las variables relevantes se encuentran:
+
+| Variable | Descripción | Uso en el proyecto |
+|---|---|---|
+| `video_id` | Identificador del video | Identificar registros repetidos del mismo video |
+| `trending_date` | Fecha en que apareció en tendencias | Orden temporal y selección de primera aparición |
+| `title` | Título del video | Extracción de características textuales |
+| `category_id` | Identificador de categoría | Comparaciones por categoría |
+| `views` | Visualizaciones | Medida principal de popularidad |
+| `likes` | Me gusta | Medida de interacción |
+| `dislikes` | No me gusta | Medida complementaria |
+| `comment_count` | Número de comentarios | Medida de interacción |
+| `publish_time` | Fecha y hora de publicación | Contexto temporal |
+| `channel_title` | Nombre del canal | Variable descriptiva |
+
+## Importación y revisión inicial
+
+Este documento está ubicado en la carpeta `reporte/` y el CSV en la carpeta `data/`. Por eso, la ruta correcta desde este `.qmd` es `../data/MXvideos.csv`.
+
+```{r}
+#| label: paquetes
+
+library(tidyverse)
+library(lubridate)
+library(stringr)
+library(broom)
+library(rstatix)
+```
+
+```{r}
+#| label: importar-datos
+
+videos_original <- readr::read_csv(
+  "../data/MXvideos.csv",
+  locale = readr::locale(encoding = "Windows-1252"),
+  show_col_types = FALSE
+)
+
+glimpse(videos_original)
+
+dim(videos_original)
+```
+
+# Preparación de los datos
+
+Primero se revisarán los valores faltantes, los identificadores repetidos y los rangos de las variables numéricas. No se eliminarán registros automáticamente: cada decisión de limpieza deberá justificarse.
+
+```{r}
+#| label: faltantes
+
+faltantes <- videos_original |>
+  summarise(across(everything(), ~ sum(is.na(.x)))) |>
+  pivot_longer(
+    cols = everything(),
+    names_to = "variable",
+    values_to = "faltantes"
+  ) |>
+  arrange(desc(faltantes))
+
+faltantes
+```
+
+Como el mismo video puede aparecer en varias fechas de tendencia, el análisis principal utilizará una sola observación por `video_id`: su primera aparición registrada. Esto evita contar varias veces un mismo video en las comparaciones principales. Se conservará `videos_original` para describir la repetición temporal cuando sea pertinente.
+
+```{r}
+#| label: preparar-datos
+
+videos <- videos_original |>
+  mutate(
+    fecha_tendencia = as.Date(trending_date, format = "%y.%d.%m"),
+    publish_time = lubridate::ymd_hms(publish_time, quiet = TRUE)
+  ) |>
+  arrange(video_id, fecha_tendencia) |>
+  group_by(video_id) |>
+  slice_head(n = 1) |>
+  ungroup()
+
+tibble(
+  etapa = c("Registros originales", "Videos únicos"),
+  n = c(nrow(videos_original), nrow(videos))
+)
+```
+
+# Construcción de variables textuales
+
+Se crearán variables derivadas del título. La proporción de mayúsculas se calculará como el número de letras mayúsculas dividido entre el total de letras; así no se penalizan espacios, números o signos de puntuación.
+
+```{r}
+#| label: variables-textuales
+
+videos <- videos |>
+  mutate(
+    titulo = replace_na(title, ""),
+    longitud_titulo = str_length(titulo),
+    total_letras = str_count(titulo, "[[:alpha:]]"),
+    letras_mayusculas = str_count(titulo, "[A-ZÁÉÍÓÚÜÑ]"),
+    proporcion_mayusculas = if_else(
+      total_letras > 0,
+      letras_mayusculas / total_letras,
+      NA_real_
+    ),
+    cantidad_exclamaciones = str_count(titulo, fixed("!")),
+    usa_exclamacion = cantidad_exclamaciones > 0,
+    usa_mayusculas = proporcion_mayusculas >= 0.5,
+    tasa_interaccion = if_else(
+      views > 0,
+      (likes + comment_count) / views,
+      NA_real_
+    )
+  )
+
+videos |>
+  select(
+    video_id, titulo, longitud_titulo, proporcion_mayusculas,
+    cantidad_exclamaciones, views, likes, comment_count,
+    tasa_interaccion
+  ) |>
+  slice_head(n = 10)
+```
+
+**Definición operacional de interacción:** para este proyecto se utilizará `(likes + comment_count) / views`. Se reportará como proporción o porcentaje. Los dislikes se analizarán por separado como variable complementaria y no se sumarán a esta tasa.
+
+# Análisis exploratorio
+
+Se describirán las variables de popularidad y las características textuales. Debido a que las visualizaciones y otras métricas pueden presentar distribuciones asimétricas, se reportarán tanto la media como la mediana y medidas de dispersión.
+
+```{r}
+#| label: resumen-numerico
+
+videos |>
+  summarise(
+    videos = n(),
+    vistas_media = mean(views, na.rm = TRUE),
+    vistas_mediana = median(views, na.rm = TRUE),
+    vistas_sd = sd(views, na.rm = TRUE),
+    longitud_media = mean(longitud_titulo, na.rm = TRUE),
+    longitud_mediana = median(longitud_titulo, na.rm = TRUE),
+    interaccion_mediana = median(tasa_interaccion, na.rm = TRUE)
+  )
+```
+
+```{r}
+#| label: distribucion-vistas
+
+ggplot(videos, aes(x = views)) +
+  geom_histogram(bins = 40) +
+  scale_x_log10() +
+  labs(
+    title = "Distribución de visualizaciones por video",
+    x = "Visualizaciones (escala logarítmica)",
+    y = "Número de videos"
+  ) +
+  theme_minimal()
+```
+
+```{r}
+#| label: longitud-vistas
+
+ggplot(videos, aes(x = longitud_titulo, y = views)) +
+  geom_point(alpha = 0.25) +
+  scale_y_log10() +
+  geom_smooth(method = "loess", se = TRUE) +
+  labs(
+    title = "Longitud del título y visualizaciones",
+    x = "Longitud del título (caracteres)",
+    y = "Visualizaciones (escala logarítmica)"
+  ) +
+  theme_minimal()
+```
+
+# Métodos y estrategia de análisis
+
+Los métodos se seleccionarán de acuerdo con la pregunta y la distribución de los datos.
+
+| Pregunta específica | Método propuesto | Resultado a reportar |
+|---|---|---|
+| ¿La longitud del título se asocia con las visualizaciones? | Correlación de Spearman | Coeficiente rho e intervalo de confianza |
+| ¿Difieren las visualizaciones entre títulos con y sin exclamaciones? | Wilcoxon de dos muestras | Diferencia de distribución y tamaño del efecto |
+| ¿Difieren las visualizaciones según el uso de mayúsculas? | Wilcoxon de dos muestras | Diferencia de distribución y tamaño del efecto |
+| ¿Qué asociación presentan conjuntamente las características del título con las visualizaciones? | Regresión lineal sobre `log1p(views)` | Coeficientes, intervalos y diagnóstico del modelo |
+| ¿Cambian los patrones entre categorías? | Análisis estratificado por `category_id` | Comparaciones y tamaños de grupo |
+
+## Correlación de Spearman
+
+Se utilizará Spearman porque permite evaluar asociaciones monotónicas sin exigir una relación lineal ni normalidad de las variables.
+
+```{r}
+#| label: spearman-longitud-vistas
+
+cor.test(
+  videos$longitud_titulo,
+  videos$views,
+  method = "spearman",
+  exact = FALSE
+)
+```
+
+## Comparación entre grupos
+
+Se compararán las visualizaciones de videos cuyos títulos contienen al menos un signo de exclamación frente a aquellos que no contienen ninguno.
+
+```{r}
+#| label: wilcoxon-exclamacion
+
+videos |>
+  filter(!is.na(views)) |>
+  wilcox_test(views ~ usa_exclamacion, exact = FALSE)
+```
+
+También se comparará la variable de uso de mayúsculas. La clasificación `usa_mayusculas` se definió como una proporción de mayúsculas igual o superior al 50 % de las letras del título; se revisará su distribución y se interpretará con cautela.
+
+```{r}
+#| label: wilcoxon-mayusculas
+
+videos |>
+  filter(!is.na(views), !is.na(usa_mayusculas)) |>
+  wilcox_test(views ~ usa_mayusculas, exact = FALSE)
+```
+
+## Modelo de regresión exploratorio
+
+Se ajustará un modelo exploratorio para estudiar la asociación conjunta de las características textuales con las visualizaciones. Se utilizará `log1p(views)` para reducir la asimetría de la variable respuesta. Este modelo no permite concluir causalidad.
+
+```{r}
+#| label: modelo-regresion
+
+modelo <- lm(
+  log1p(views) ~ longitud_titulo +
+    proporcion_mayusculas +
+    cantidad_exclamaciones +
+    factor(category_id),
+  data = videos
+)
+
+broom::tidy(modelo, conf.int = TRUE)
+```
+
+```{r}
+#| label: diagnostico-modelo
+
+par(mfrow = c(2, 2))
+plot(modelo)
+par(mfrow = c(1, 1))
+```
+
+# Hipótesis de investigación
+
+Se plantean las siguientes hipótesis para organizar el análisis:
+
+**Hipótesis general**
+
+- **H₀:** Las características textuales analizadas de los títulos no presentan asociación estadística con las medidas de popularidad e interacción de los videos.
+- **H₁:** Al menos una de las características textuales analizadas presenta asociación estadística con alguna medida de popularidad o interacción.
+
+**Hipótesis específicas**
+
+1. **Longitud del título**
+   - H₀: La longitud del título no se asocia con las visualizaciones.
+   - H₁: La longitud del título se asocia con las visualizaciones.
+
+2. **Signos de exclamación**
+   - H₀: La distribución de visualizaciones es igual entre videos cuyos títulos contienen signos de exclamación y aquellos que no.
+   - H₁: Las distribuciones de visualizaciones difieren entre ambos grupos.
+
+3. **Uso de mayúsculas**
+   - H₀: La distribución de visualizaciones es igual entre los grupos definidos por el uso de mayúsculas.
+   - H₁: Las distribuciones de visualizaciones difieren entre ambos grupos.
+
+Las pruebas se interpretarán junto con los tamaños del efecto y los intervalos de confianza; un valor p por sí solo no determina la importancia práctica de una asociación.
+
+# ¿Qué resultados esperamos obtener?
+
+Se espera identificar si ciertas características textuales presentan asociaciones con las visualizaciones y la interacción, así como explorar si los patrones cambian entre categorías. No se anticipa que una característica aislada explique por sí sola la popularidad de un video.
+
+Los resultados finales se redactarán únicamente después de ejecutar el análisis. Se reportarán magnitud, dirección e incertidumbre de las asociaciones, evitando afirmaciones causales.
+
+# Limitaciones y posibles sesgos que podremos encontrar 
+
+  **Sesgo de selección:** el archivo contiene videos que llegaron a tendencias; no representa la totalidad de videos publicados en YouTube.
+  **Repetición de videos:** algunos videos aparecen en varios días. Para el análisis principal se selecciona su primera aparición, pero esta decisión no elimina todos los posibles sesgos temporales.
+  **Factores no observados:** popularidad y participación también pueden depender del canal, tema, audiencia, duración, miniatura, momento de publicación y promoción.
+  **Antigüedad de los datos:** los datos corresponden al periodo 2017–2018 y no necesariamente describe el comportamiento actual de la plataforma.
+  **Asociación no implica causalidad:** los métodos propuestos permiten identificar relaciones estadísticas, no demostrar que el título cause más visualizaciones.
+  **Categorías:** `category_id` es un identificador numérico; debe tratarse como variable categórica y no como una escala ordenada.
+
+# Referencias del conjunto de datos
+
+1 Trending YouTube Video Statistics — archivo de México (`MXvideos.csv`), distribuido a través de Kaggle.
+2 Dan. (2025, November 20). Títulos y descripciones de YouTube que consiguen clics. SocialKit. https://socialk.it/es/blog/youtube-titles-and-descriptions-guide
+3 Títulos y miniaturas: info y sugerencias. (n.d.). [Video]. https://support.google.com/youtube/answer/12340300?hl=es-419
+4 DashThis, T. A. (2026, July 30). YouTube Metrics: The 12 that actually matter in 2026. DashThis. https://es.dashthis.com/blog/youtube-metrics/
+5 Archivo. (2018, April 6). Facebook da recomendaciones para detectar ‘fake news’ - UNAM Global. UNAM Global - De La Comunidad Para La Comunidad. https://unamglobal.unam.mx/global_revista/facebook-da-recomendaciones-para-detectar-fake-news/
+6 Brian. (2022, December 14). Descripción de vídeo en YouTube. Semrush Blog. https://es.semrush.com/blog/descripcion-video-youtube/
+7 McLachlan, S. (2024, March 13). ¿Cómo funciona el algoritmo de YouTube? La guía completa para 2024. Social Media Marketing & Management Dashboard. https://blog.hootsuite.com/es/algoritmo-de-youtube/
+8 Topictree. (n.d.). TopicTree. TopicTree. https://www.topictree.com/blog/how-long-should-my-youtube-title-be-for-optimal-discoverability
+9 Castro, R. M. (2021, August 10). Estudio SEO YouTube: información y datos que te ayudan a posicionar más alto. Semrush Blog. https://es.semrush.com/blog/estudio-seo-youtube/
+10 Servicios YouTube 2026 — Suscriptores, Horas y Vistas Reales | Instabooster. (n.d.). Instabooster. https://instabooster.es/servicios/youtube
+11 Martini, L. (2026, March 18). Cómo Funciona el Algoritmo de YouTube? Guía Detallada (2026) - Lenos. Lenos. https://www.lenostube.com/es/como-funciona-el-algoritmo-de-youtube/
+12 Canzanella, J. (2021, December 20). Are YouTube tags case sensitive? (Capitalization and titles explained). Isolated Marketing Nights. https://imnights.com/are-youtube-tags-case-sensitive/
+13 Romera, P. (2021, April 20). Cómo usar el texto para posicionar tus vídeos en Youtube. Pepe Romera. https://peperomera.com/como-usar-el-texto-para-posicionar-tus-videos-en-youtube/
+14 Cozy Growth Marketing. (2026, October 1). YouTube ya no cuenta las visualizaciones como antes (Y no, no es lo mismo que una impresión). https://www.cozygrowthmarketing.com/metricas-youtube-visualizaciones/
+15 Haslam, K., Doucette, H., Hachey, S., MacCallum, T., Zwicker, D., Smith-Brilliant, M., & Gilbert, R. (2019, February 1). YouTube videos as health decision aids for the public: An integrative review. https://pmc.ncbi.nlm.nih.gov/articles/PMC7533808/
+
