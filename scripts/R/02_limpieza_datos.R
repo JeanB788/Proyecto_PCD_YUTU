@@ -186,4 +186,5 @@ glimpse(caracteristicas_titulo)
 # 4. Guardar dataset limpio para la siguiente etapa
 write_rds(datos_unidos, "data/processed/02_limpio.rds")
 write_rds(caracteristicas_titulo, "data/processed/02_caracteristicas_titulos.rds")
+print("Datos limpios y características de títulos guardados en data/processed.")
     
