@@ -18,6 +18,7 @@ execute:
 
 ## Carga de librerías y datos
 
+
 ```{r}
 #| label: carga-datos
 library(tidyverse)
