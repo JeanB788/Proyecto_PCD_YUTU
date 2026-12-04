@@ -68,6 +68,60 @@ if (verif_1 == verf_2 & verif_1 == videos_unicos_esperados) {
     cat("Verificación fallida: Hay discrepancias en el conteo de videos únicos.\n")
 }
 
+# Hay videos con visitas negativas o cero o que no deberian de estar en tendencias?
+# Verificar si hay registros con visitas negativas o cero
+visitas_negativas_cero <- datos_unidos |>
+    filter(views <= 0)
+
+visitas_negativas_cero_count <- nrow(visitas_negativas_cero)
+if (visitas_negativas_cero_count > 0) { 
+    cat("Hay registros con visitas negativas o cero:", visitas_negativas_cero_count, "\n")
+} else {
+    cat("No hay registros con visitas negativas o cero.\n")
+}
+
+# Solo quiero saber como son los titulos
+glimpse(datos_unidos$title)
+# Como puedo saber si hay errores en los titulos, por ejemplo, si hay titulos que son iguales pero con diferente capitalización o con espacios al final o al inicio
+# Para verificar si hay títulos duplicados ignorando mayúsculas y minúsculas y espacios
+title_duplicados <- datos_unidos %>%
+    group_by(title) %>%
+    filter(n() > 1) %>%
+    ungroup()
+
+verif_3 = nrow(title_duplicados)
+if (verif_3 > 0) {
+    cat("Hay títulos duplicados (ignorando mayúsculas y minúsculas y espacios):", verif_3, "\n")
+} else {
+    cat("No hay títulos duplicados (ignorando mayúsculas y minúsculas y espacios).\n")
+}
+# Porque hay id unicos, pero no titulos unicos, es decir, hay videos diferentes con el mismo titulo, lo cual es posible, pero no es lo ideal. 
+# Se puede dejar así o se puede eliminar los duplicados de titulos, pero eso podría eliminar videos diferentes que tienen el mismo titulo. Por ahora se deja así.
+
+# ===========================================================================================================================================================
+
+# Ya no hay valores raros en el dataframe
+# Prepara los datos para la siguiente etapa de análisis, que es la visualización y el modelado.
+# Como analisaremos los titulos y los titulos son un string o char no me acuerdo,
+# se debe convertir a caracteristicas para que sea más fácil de manejar en los modelos .
+
+# Cosas a hacer
+# 1. Usa signos de exclamacion?
+# 2. Usa signos de interrogacion?
+# 3. Contar el numero de palabras 
+# 4. Contar el numero de letras
+# 5. El titulo incluye numeros?
+# 6. Usa separadores como |, :, [], ()
+# 7. Usa emojis?
+# 8. Usa hashtags?
+# 9. Cuantas mayusculas? 0 mayusculas = no usa mayusculas
+# 10. Ignorar los espacios para calcular porcentajes correctos de uso de mayusculas o letra en el titulo
+
+# Todo esto en una nueva tabla que tenga como identificador el video_id y el titulo, para que se pueda unir con la tabla original.
+
+
+
+
 
 # 4. Guardar dataset limpio para la siguiente etapa
 # write_rds(datos_unidos, "data/processed/02_limpio.rds")
