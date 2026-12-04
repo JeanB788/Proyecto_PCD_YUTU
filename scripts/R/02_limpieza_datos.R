@@ -1,6 +1,6 @@
 library(tidyverse)
 
-# 1. Cargar datos intermedios
+# 1. Cargar datos 
 datos_unidos <- read_rds("data/processed/01_crudo_unido.rds")
 
 # ========================================
