@@ -181,9 +181,21 @@ caracteristicas_titulo <- datos_unidos |>
 
 glimpse(caracteristicas_titulo)
 
+# Eliminar columnas que no se necesitan para el análisis posterior, como description, thumbnail_link, comments_disabled, ratings_disabled, video_error_or_removed, description, tags
+datos_unidos <- datos_unidos |>
+    select(-c(
+        description, thumbnail_link, comments_disabled, ratings_disabled,
+        video_error_or_removed, tags
+    ))
+
+# Tambien para caracteristiacs_titulo
+caracteristicas_titulo <- caracteristicas_titulo |>
+    select(video_id, title, starts_with("usa_"), num_palabras, num_letras, incluye_numeros, usa_separadores, usa_emojis, usa_hashtags, num_mayusculas, caracteres_sin_espacios, pct_mayusculas, pct_letras)
+
 
 
 # 4. Guardar dataset limpio para la siguiente etapa
+dir.create("data/processed", recursive = TRUE, showWarnings = FALSE)
 write_rds(datos_unidos, "data/processed/02_limpio.rds")
 write_rds(caracteristicas_titulo, "data/processed/02_caracteristicas_titulos.rds")
 print("Datos limpios y características de títulos guardados en data/processed.")
