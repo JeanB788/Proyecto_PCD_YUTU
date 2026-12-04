@@ -176,7 +176,9 @@ caracteristicas_titulo <- datos_unidos |>
         caracteres_sin_espacios > 0,
             round((num_letras / caracteres_sin_espacios) * 100, 2),
             0
-    )
+    ),
+    tasa_interaccion        = if_else(views > 0, (likes + dislikes + comment_count) / views, 0),
+    longitud_total          = str_length(title)
     )
 
 glimpse(caracteristicas_titulo)
@@ -190,7 +192,7 @@ datos_unidos <- datos_unidos |>
 
 # Tambien para caracteristiacs_titulo
 caracteristicas_titulo <- caracteristicas_titulo |>
-    select(video_id, title, starts_with("usa_"), num_palabras, num_letras, incluye_numeros, usa_separadores, usa_emojis, usa_hashtags, num_mayusculas, caracteres_sin_espacios, pct_mayusculas, pct_letras)
+    select(video_id, title, num_palabras, num_letras, incluye_numeros, usa_separadores, usa_emojis, usa_hashtags, num_mayusculas, caracteres_sin_espacios, pct_mayusculas, pct_letras, tasa_interaccion, usa_exclamacion, usa_interrogacion, longitud_total, tasa_interaccion)
 
 
 
