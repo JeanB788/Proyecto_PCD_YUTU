@@ -357,21 +357,4 @@ Los resultados finales se redactarán únicamente después de ejecutar el análi
   **Asociación no implica causalidad:** los métodos propuestos permiten identificar relaciones estadísticas, no demostrar que el título cause más visualizaciones.
   **Categorías:** `category_id` es un identificador numérico; debe tratarse como variable categórica y no como una escala ordenada.
 
-# Referencias del conjunto de datos
-
-1 Trending YouTube Video Statistics — archivo de México (`MXvideos.csv`), distribuido a través de Kaggle.
-2 Dan. (2025, November 20). Títulos y descripciones de YouTube que consiguen clics. SocialKit. https://socialk.it/es/blog/youtube-titles-and-descriptions-guide
-3 Títulos y miniaturas: info y sugerencias. (n.d.). [Video]. https://support.google.com/youtube/answer/12340300?hl=es-419
-4 DashThis, T. A. (2026, July 30). YouTube Metrics: The 12 that actually matter in 2026. DashThis. https://es.dashthis.com/blog/youtube-metrics/
-5 Archivo. (2018, April 6). Facebook da recomendaciones para detectar ‘fake news’ - UNAM Global. UNAM Global - De La Comunidad Para La Comunidad. https://unamglobal.unam.mx/global_revista/facebook-da-recomendaciones-para-detectar-fake-news/
-6 Brian. (2022, December 14). Descripción de vídeo en YouTube. Semrush Blog. https://es.semrush.com/blog/descripcion-video-youtube/
-7 McLachlan, S. (2024, March 13). ¿Cómo funciona el algoritmo de YouTube? La guía completa para 2024. Social Media Marketing & Management Dashboard. https://blog.hootsuite.com/es/algoritmo-de-youtube/
-8 Topictree. (n.d.). TopicTree. TopicTree. https://www.topictree.com/blog/how-long-should-my-youtube-title-be-for-optimal-discoverability
-9 Castro, R. M. (2021, August 10). Estudio SEO YouTube: información y datos que te ayudan a posicionar más alto. Semrush Blog. https://es.semrush.com/blog/estudio-seo-youtube/
-10 Servicios YouTube 2026 — Suscriptores, Horas y Vistas Reales | Instabooster. (n.d.). Instabooster. https://instabooster.es/servicios/youtube
-11 Martini, L. (2026, March 18). Cómo Funciona el Algoritmo de YouTube? Guía Detallada (2026) - Lenos. Lenos. https://www.lenostube.com/es/como-funciona-el-algoritmo-de-youtube/
-12 Canzanella, J. (2021, December 20). Are YouTube tags case sensitive? (Capitalization and titles explained). Isolated Marketing Nights. https://imnights.com/are-youtube-tags-case-sensitive/
-13 Romera, P. (2021, April 20). Cómo usar el texto para posicionar tus vídeos en Youtube. Pepe Romera. https://peperomera.com/como-usar-el-texto-para-posicionar-tus-videos-en-youtube/
-14 Cozy Growth Marketing. (2026, October 1). YouTube ya no cuenta las visualizaciones como antes (Y no, no es lo mismo que una impresión). https://www.cozygrowthmarketing.com/metricas-youtube-visualizaciones/
-15 Haslam, K., Doucette, H., Hachey, S., MacCallum, T., Zwicker, D., Smith-Brilliant, M., & Gilbert, R. (2019, February 1). YouTube videos as health decision aids for the public: An integrative review. https://pmc.ncbi.nlm.nih.gov/articles/PMC7533808/
 
