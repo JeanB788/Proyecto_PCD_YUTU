@@ -16,3 +16,5 @@
 *.aux
 *.out
 *.toc
+# Carpeta de Visual Studio Code
+*.vscode
