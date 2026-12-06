@@ -1,455 +1,231 @@
-title: "EDA — Proyecto P7"
-subtitle: "Títulos y popularidad de videos en tendencia en YouTube (México)"
-author: "Equipo P7 — Medios digitales"
-date: today
-lang: es
-format:
-  html:
-    toc: true
-    toc-depth: 3
-    number-sections: true
-    code-fold: true
-    embed-resources: true
-  pdf:
-    toc: true
-    number-sections: true
-    colorlinks: true
-    geometry:
-      - margin=2.5cm
-execute:
-  echo: true
-  warning: false
-  message: false
----
+# ============================================================
+# PROYECTO: TITULOS Y POPULARIDAD DE VIDEOS
+# Analisis EXploratorio (EDA) de los datos limpios y caracteristicas de los titulos
+#================================================
 
-# Objetivo del análisis exploratorio
-
-El análisis exploratorio de datos (EDA) permite conocer la estructura, calidad, distribución y relaciones iniciales del conjunto de datos antes de aplicar pruebas estadísticas. En este proyecto se examinan videos de YouTube que aparecieron en tendencias en México.
-
-Se estudiarán tres características de los títulos: longitud, proporción de letras mayúsculas y presencia de signos de exclamación. Estas características se compararán con medidas de popularidad e interacción: visualizaciones, likes, dislikes y comentarios.
-
-El análisis es descriptivo y exploratorio. Las asociaciones encontradas no demostrarán que una característica del título cause mayor popularidad.
-
-# 1. Preparación del entorno
-
-```{r}
-#| label: paquetes
-
-paquetes <- c("tidyverse", "lubridate", "stringr", "scales")
-
-faltan <- paquetes[!paquetes %in% rownames(installed.packages())]
-if (length(faltan) > 0) {
-  install.packages(faltan, repos = "https://cloud.r-project.org")
+# 0. Paquetes -------------------------------------------------
+paquetes <- c("tidyverse", "scales")
+faltantes <- paquetes[!vapply(paquetes, requireNamespace, logical(1), quietly = TRUE)]
+if (length(faltantes) > 0) {
+  stop("Faltan paquetes: ", paste(faltantes, collapse = ", "),
+       ". Instálalos con install.packages().")
 }
-
 library(tidyverse)
-library(lubridate)
-library(stringr)
 library(scales)
-```
 
-# 2. Importación de datos
+# 1. Carga y validacion de insumos -----------------------------
+ruta_limpio <- "data/processed/02_limpio.rds"
+ruta_caract <- "data/processed/02_caracteristicas_titulos.rds"
+if (!file.exists(ruta_limpio)) stop("No se encontró: ", ruta_limpio)
+if (!file.exists(ruta_caract)) stop("No se encontró: ", ruta_caract)
 
-Este documento supone que está guardado en la carpeta `reporte/` y que el archivo `MXvideos.csv` está dentro de `data/`.
+datos_limpios <- readRDS(ruta_limpio)
+caracteristicas <- readRDS(ruta_caract)
 
-```{r}
-#| label: importar-datos
+columnas_limpio <- c("video_id", "trending_date", "title", "channel_title",
+  "category_id", "publish_time", "views", "likes", "dislikes",
+  "comment_count", "categoria", "dias_tendencia")
+columnas_caract <- c("video_id", "title", "usa_exclamacion", "usa_interrogacion",
+  "usa_separadores", "usa_emojis", "usa_hashtags", "num_palabras",
+  "num_letras", "incluye_numeros", "num_mayusculas",
+  "caracteres_sin_espacios", "pct_mayusculas", "pct_letras")
 
-ruta_datos <- "../data/MXvideos.csv"
+faltan_limpio <- setdiff(columnas_limpio, names(datos_limpios))
+faltan_caract <- setdiff(columnas_caract, names(caracteristicas))
+if (length(faltan_limpio) > 0) stop("Columnas faltantes en 02_limpio.rds: ", paste(faltan_limpio, collapse = ", "))
+if (length(faltan_caract) > 0) stop("Columnas faltantes en 02_caracteristicas_titulos.rds: ", paste(faltan_caract, collapse = ", "))
+if (anyDuplicated(caracteristicas$video_id) > 0) stop("Hay video_id duplicados en la tabla de características.")
 
-if (!file.exists(ruta_datos)) {
-  stop("No se encontró MXvideos.csv. Verifica que esté en la carpeta data/ y que este QMD esté en reporte/.")
-}
+cat("Filas en datos limpios:", nrow(datos_limpios), "\n")
+cat("Filas en características:", nrow(caracteristicas), "\n")
 
-videos_original <- readr::read_csv(
-  ruta_datos,
-  locale = readr::locale(encoding = "Windows-1252"),
-  show_col_types = FALSE
-)
+# 2. Union por video_id ----------------------------------------
+# 'title' está en ambos archivos; conservamos el título de 02_limpio.rds.
+datos_eda <- datos_limpios |>
+  left_join(caracteristicas |> select(-title), by = "video_id")
 
-# Comprobamos que estén las variables necesarias para el proyecto.
-columnas_necesarias <- c(
-  "video_id", "trending_date", "title", "category_id",
-  "views", "likes", "dislikes", "comment_count"
-)
+if (nrow(datos_eda) != nrow(datos_limpios)) stop("La unión modificó el número de filas.")
+if (any(is.na(datos_eda$num_palabras))) warning("Hay videos sin coincidencia en la tabla de características.")
 
-columnas_ausentes <- setdiff(columnas_necesarias, names(videos_original))
-if (length(columnas_ausentes) > 0) {
-  stop(paste("Faltan estas columnas en el CSV:", paste(columnas_ausentes, collapse = ", ")))
-}
+# Longitud contando espacios: se calcula desde title. No confundir con
+# caracteres_sin_espacios, que ya viene en la tabla de características.
+datos_eda <- datos_eda |>
+  mutate(
+    longitud_titulo = nchar(title, type = "chars"),
+    tasa_likes = if_else(!is.na(views) & views > 0, likes / views, NA_real_),
+    tasa_comentarios = if_else(!is.na(views) & views > 0, comment_count / views, NA_real_)
+  )
 
-# Dimensiones y estructura
-cat("Filas:", nrow(videos_original), "\n")
-cat("Columnas:", ncol(videos_original), "\n")
-glimpse(videos_original)
-```
+cat("Registros para el EDA:", nrow(datos_eda), "\n")
+cat("Videos sin características asociadas:", sum(is.na(datos_eda$num_palabras)), "\n\n")
 
-# 3. Calidad y comprensión de los datos
+# 3. Revision inicial ------------------------------------------
+cat("----- ESTRUCTURA DE LOS DATOS -----\n")
+glimpse(datos_eda)
 
-## 3.1 Valores faltantes
-
-```{r}
-#| label: valores-faltantes
-
-faltantes <- videos_original |>
+faltantes_por_variable <- datos_eda |>
   summarise(across(everything(), ~ sum(is.na(.x)))) |>
-  pivot_longer(
-    cols = everything(),
-    names_to = "variable",
-    values_to = "cantidad_faltantes"
-  ) |>
-  mutate(porcentaje = 100 * cantidad_faltantes / nrow(videos_original)) |>
-  arrange(desc(cantidad_faltantes))
+  pivot_longer(everything(), names_to = "variable", values_to = "faltantes") |>
+  arrange(desc(faltantes))
+cat("\n----- VALORES FALTANTES -----\n")
+print(faltantes_por_variable)
 
-faltantes
-```
-
-```{r}
-#| label: grafica-faltantes
-
-ggplot(
-  faltantes |> filter(cantidad_faltantes > 0),
-  aes(x = reorder(variable, cantidad_faltantes), y = cantidad_faltantes)
-) +
-  geom_col() +
-  coord_flip() +
-  labs(
-    title = "Valores faltantes por variable",
-    x = "Variable",
-    y = "Cantidad de valores faltantes"
-  ) +
-  theme_minimal()
-```
-
-## 3.2 Registros repetidos
-
-Un mismo video puede aparecer en distintas fechas de tendencia. Primero contamos las repeticiones; no eliminamos filas sin documentar la decisión.
-
-```{r}
-#| label: registros-repetidos
-
-resumen_repetidos <- videos_original |>
+# 4. Tablas descriptivas ---------------------------------------
+resumen_general <- datos_eda |>
   summarise(
-    registros = n(),
-    videos_identificados = n_distinct(video_id),
-    registros_sobrantes = registros - videos_identificados
-  )
-
-resumen_repetidos
-```
-
-## 3.3 Preparación de una observación por video
-
-Para las comparaciones principales conservamos la primera aparición registrada de cada `video_id`. Se mantiene `videos_original` para cualquier descripción temporal posterior.
-
-```{r}
-#| label: preparar-videos
-
-videos <- videos_original |>
-  mutate(
-    fecha_tendencia = as.Date(trending_date, format = "%y.%d.%m"),
-    publish_time = if ("publish_time" %in% names(videos_original)) {
-      lubridate::ymd_hms(publish_time, quiet = TRUE)
-    } else {
-      as.POSIXct(NA)
-    }
-  ) |>
-  arrange(video_id, fecha_tendencia) |>
-  group_by(video_id) |>
-  slice_head(n = 1) |>
-  ungroup()
-
-tibble(
-  etapa = c("Registros originales", "Videos únicos para el análisis"),
-  cantidad = c(nrow(videos_original), nrow(videos))
-)
-```
-
-# 4. Construcción de variables
-
-La longitud se mide en caracteres. La proporción de mayúsculas se calcula sobre las letras del título, sin contar espacios, números o signos. La tasa de interacción se define como `(likes + comment_count) / views`; los dislikes se describen por separado.
-
-```{r}
-#| label: crear-variables
-
-videos <- videos |>
-  mutate(
-    titulo = replace_na(title, ""),
-    longitud_titulo = str_length(titulo),
-    total_letras = str_count(titulo, "[[:alpha:]]"),
-    letras_mayusculas = str_count(titulo, "[A-ZÁÉÍÓÚÜÑ]"),
-    proporcion_mayusculas = if_else(
-      total_letras > 0,
-      letras_mayusculas / total_letras,
-      NA_real_
-    ),
-    cantidad_exclamaciones = str_count(titulo, fixed("!")),
-    usa_exclamacion = cantidad_exclamaciones > 0,
-    usa_mayusculas = proporcion_mayusculas >= 0.5,
-    tasa_interaccion = if_else(
-      views > 0,
-      (likes + comment_count) / views,
-      NA_real_
-    )
-  )
-
-videos |>
-  select(
-    video_id, titulo, longitud_titulo, proporcion_mayusculas,
-    cantidad_exclamaciones, views, likes, dislikes,
-    comment_count, tasa_interaccion
-  ) |>
-  slice_head(n = 10)
-```
-
-# 5. Estadística descriptiva
-
-Se presentan media, mediana, desviación estándar, mínimo y máximo. La mediana es especialmente útil cuando existen distribuciones asimétricas o valores extremos.
-
-```{r}
-#| label: resumen-numerico
-
-videos |>
-  summarise(
-    videos = n(),
-    vistas_media = mean(views, na.rm = TRUE),
+    n_registros = n(), n_videos = n_distinct(video_id),
     vistas_mediana = median(views, na.rm = TRUE),
-    vistas_sd = sd(views, na.rm = TRUE),
-    vistas_min = min(views, na.rm = TRUE),
-    vistas_max = max(views, na.rm = TRUE),
+    vistas_media = mean(views, na.rm = TRUE),
+    vistas_ric = IQR(views, na.rm = TRUE),
+    vistas_maximas = max(views, na.rm = TRUE),
     likes_mediana = median(likes, na.rm = TRUE),
     dislikes_mediana = median(dislikes, na.rm = TRUE),
     comentarios_mediana = median(comment_count, na.rm = TRUE),
-    longitud_media = mean(longitud_titulo, na.rm = TRUE),
-    longitud_mediana = median(longitud_titulo, na.rm = TRUE),
-    interaccion_mediana = median(tasa_interaccion, na.rm = TRUE)
+    tasa_likes_mediana = median(tasa_likes, na.rm = TRUE),
+    tasa_comentarios_mediana = median(tasa_comentarios, na.rm = TRUE),
+    dias_tendencia_mediana = median(dias_tendencia, na.rm = TRUE),
+    longitud_titulo_mediana = median(longitud_titulo, na.rm = TRUE),
+    palabras_mediana = median(num_palabras, na.rm = TRUE),
+    pct_mayusculas_mediana = median(pct_mayusculas, na.rm = TRUE)
   )
-```
 
-# 6. Distribuciones de popularidad e interacción
+resumen_categorias <- datos_eda |>
+  group_by(categoria) |>
+  summarise(
+    n_videos = n_distinct(video_id),
+    porcentaje_registros = round(n() / nrow(datos_eda) * 100, 2),
+    vistas_mediana = median(views, na.rm = TRUE),
+    vistas_ric = IQR(views, na.rm = TRUE),
+    dias_tendencia_mediana = median(dias_tendencia, na.rm = TRUE),
+    .groups = "drop"
+  ) |>
+  arrange(desc(n_videos))
 
-## 6.1 Visualizaciones
+rasgos_titulo <- c("usa_exclamacion", "usa_interrogacion", "incluye_numeros",
+                   "usa_separadores", "usa_emojis", "usa_hashtags")
+resumen_rasgos_titulo <- datos_eda |>
+  select(video_id, views, all_of(rasgos_titulo)) |>
+  pivot_longer(all_of(rasgos_titulo), names_to = "rasgo", values_to = "presente") |>
+  filter(!is.na(presente)) |>
+  group_by(rasgo, presente) |>
+  summarise(n_videos = n_distinct(video_id),
+            vistas_mediana = median(views, na.rm = TRUE),
+            vistas_ric = IQR(views, na.rm = TRUE), .groups = "drop")
 
-```{r}
-#| label: histograma-vistas
+variables_cor <- datos_eda |>
+  select(views, likes, dislikes, comment_count, dias_tendencia,
+         longitud_titulo, caracteres_sin_espacios, num_palabras,
+         num_letras, num_mayusculas, pct_mayusculas, pct_letras,
+         tasa_likes, tasa_comentarios) |>
+  select(where(is.numeric))
+matriz_spearman <- cor(variables_cor, method = "spearman", use = "pairwise.complete.obs")
 
-ggplot(videos, aes(x = views)) +
-  geom_histogram(bins = 40) +
-  scale_x_continuous(trans = "log1p", labels = label_number()) +
-  labs(
-    title = "Distribución de visualizaciones por video",
-    subtitle = "Eje horizontal transformado con log(1 + visualizaciones)",
-    x = "Visualizaciones (escala logarítmica)",
-    y = "Número de videos"
-  ) +
-  theme_minimal()
-```
-
-## 6.2 Likes, dislikes y comentarios
-
-```{r}
-#| label: distribucion-interacciones
-
-metricas_interaccion <- videos |>
-  select(likes, dislikes, comment_count) |>
-  pivot_longer(everything(), names_to = "metrica", values_to = "cantidad")
-
-ggplot(metricas_interaccion, aes(x = cantidad)) +
-  geom_histogram(bins = 40) +
-  scale_x_continuous(trans = "log1p", labels = label_number()) +
-  facet_wrap(~ metrica, scales = "free") +
-  labs(
-    title = "Distribución de las métricas de interacción",
-    x = "Cantidad (escala logarítmica)",
-    y = "Número de videos"
-  ) +
-  theme_minimal()
-```
-
-## 6.3 Tasa de interacción
-
-```{r}
-#| label: distribucion-tasa-interaccion
-
-ggplot(videos |> filter(!is.na(tasa_interaccion)), aes(x = tasa_interaccion)) +
-  geom_histogram(bins = 40) +
-  scale_x_continuous(labels = label_percent()) +
-  labs(
-    title = "Distribución de la tasa de interacción",
-    x = "(Likes + comentarios) / visualizaciones",
-    y = "Número de videos"
-  ) +
-  theme_minimal()
-```
-
-# 7. Características de los títulos
-
-## 7.1 Longitud de los títulos
-
-```{r}
-#| label: distribucion-longitud
-
-ggplot(videos, aes(x = longitud_titulo)) +
-  geom_histogram(bins = 40) +
-  labs(
-    title = "Distribución de la longitud de los títulos",
-    x = "Longitud del título (caracteres)",
-    y = "Número de videos"
-  ) +
-  theme_minimal()
-```
-
-## 7.2 Uso de mayúsculas
-
-```{r}
-#| label: uso-mayusculas
-
-videos |>
-  count(usa_mayusculas) |>
-  mutate(grupo = if_else(usa_mayusculas, "50% o más de letras mayúsculas", "Menos de 50%")) |>
-  ggplot(aes(x = grupo, y = n)) +
-  geom_col() +
-  labs(
-    title = "Videos según el uso de mayúsculas en el título",
-    x = "Clasificación del título",
-    y = "Número de videos"
-  ) +
-  theme_minimal()
-```
-
-## 7.3 Signos de exclamación
-
-```{r}
-#| label: uso-exclamaciones
-
-videos |>
-  count(usa_exclamacion) |>
-  mutate(grupo = if_else(usa_exclamacion, "Con exclamación", "Sin exclamación")) |>
-  ggplot(aes(x = grupo, y = n)) +
-  geom_col() +
-  labs(
-    title = "Videos según la presencia de signos de exclamación",
-    x = "Título",
-    y = "Número de videos"
-  ) +
-  theme_minimal()
-```
-
-# 8. Relación entre títulos y popularidad
-
-## 8.1 Longitud del título y visualizaciones
-
-```{r}
-#| label: longitud-vistas
-
-ggplot(videos, aes(x = longitud_titulo, y = views)) +
-  geom_point(alpha = 0.25) +
-  scale_y_continuous(trans = "log1p", labels = label_number()) +
-  geom_smooth(method = "loess", se = TRUE) +
-  labs(
-    title = "Longitud del título y visualizaciones",
-    x = "Longitud del título (caracteres)",
-    y = "Visualizaciones (escala logarítmica)"
-  ) +
-  theme_minimal()
-```
-
-## 8.2 Mayúsculas y visualizaciones
-
-```{r}
-#| label: mayusculas-vistas
-
-ggplot(videos, aes(x = usa_mayusculas, y = views)) +
-  geom_boxplot(outlier.alpha = 0.2) +
-  scale_y_continuous(trans = "log1p", labels = label_number()) +
-  scale_x_discrete(labels = c("FALSE" = "Menos de 50%", "TRUE" = "50% o más")) +
-  labs(
-    title = "Visualizaciones según el uso de mayúsculas",
-    x = "Uso de mayúsculas",
-    y = "Visualizaciones (escala logarítmica)"
-  ) +
-  theme_minimal()
-```
-
-## 8.3 Exclamaciones y visualizaciones
-
-```{r}
-#| label: exclamaciones-vistas
-
-ggplot(videos, aes(x = usa_exclamacion, y = views)) +
-  geom_boxplot(outlier.alpha = 0.2) +
-  scale_y_continuous(trans = "log1p", labels = label_number()) +
-  scale_x_discrete(labels = c("FALSE" = "Sin exclamación", "TRUE" = "Con exclamación")) +
-  labs(
-    title = "Visualizaciones según la presencia de exclamaciones",
-    x = "Signos de exclamación",
-    y = "Visualizaciones (escala logarítmica)"
-  ) +
-  theme_minimal()
-```
-
-# 9. Exploración por categoría
-
-`category_id` representa categorías mediante identificadores numéricos; por ello, se trata como variable categórica y no como una escala numérica.
-
-```{r}
-#| label: categorias-frecuentes
-
-categorias <- videos |>
-  count(category_id, sort = TRUE) |>
+top_10_vistas <- datos_eda |>
+  arrange(desc(views)) |>
+  select(video_id, title, channel_title, categoria, views, likes, comment_count, dias_tendencia) |>
   slice_head(n = 10)
 
-categorias
-```
+# 5. Visualizaciones -------------------------------------------
+dir.create("reporte/figuras", recursive = TRUE, showWarnings = FALSE)
 
-```{r}
-#| label: vistas-categoria
-
-videos |>
-  semi_join(categorias, by = "category_id") |>
-  mutate(category_id = as.factor(category_id)) |>
-  ggplot(aes(x = reorder(category_id, views, FUN = median, na.rm = TRUE), y = views)) +
-  geom_boxplot(outlier.alpha = 0.15) +
-  scale_y_continuous(trans = "log1p", labels = label_number()) +
-  coord_flip() +
-  labs(
-    title = "Visualizaciones en las diez categorías con más registros",
-    x = "Identificador de categoría",
-    y = "Visualizaciones (escala logarítmica)"
-  ) +
+# 5.1 Distribución de vistas
+g1 <- ggplot(datos_eda, aes(x = views)) +
+  geom_histogram(bins = 40, fill = "#2C3E50", color = "white") +
+  scale_x_continuous(trans = "log1p", labels = label_number(scale_cut = cut_short_scale())) +
+  labs(title = "Distribución de visualizaciones por video", subtitle = "Eje horizontal en escala logarítmica", x = "Visualizaciones", y = "Número de registros") +
   theme_minimal()
-```
+ggsave("reporte/figuras/01_distribucion_vistas.png", g1, width = 8, height = 5, dpi = 300)
 
-# 10. Correlación exploratoria
+# 5.2 Likes, dislikes y comentarios
+g2 <- datos_eda |>
+  select(Likes = likes, Dislikes = dislikes, Comentarios = comment_count) |>
+  pivot_longer(everything(), names_to = "metrica", values_to = "cantidad") |>
+  ggplot(aes(x = cantidad)) +
+  geom_histogram(bins = 40, fill = "#34495E", color = "white") +
+  scale_x_continuous(trans = "log1p", labels = label_number(scale_cut = cut_short_scale())) +
+  facet_wrap(~ metrica, scales = "free") +
+  labs(title = "Distribución de las métricas de interacción", x = "Cantidad (escala logarítmica)", y = "Número de registros") +
+  theme_minimal()
+ggsave("reporte/figuras/02_distribucion_interacciones.png", g2, width = 9, height = 4.5, dpi = 300)
 
-Se calcula la correlación de Spearman entre la longitud del título y las visualizaciones. Este coeficiente evalúa una asociación monotónica y no implica causalidad.
+# 5.3 Longitud de títulos (incluyendo espacios)
+g3 <- ggplot(datos_eda, aes(x = longitud_titulo)) +
+  geom_histogram(bins = 40, fill = "#1F618D", color = "white") +
+  labs(title = "Distribución de la longitud de los títulos", x = "Caracteres del título (incluye espacios)", y = "Número de registros") +
+  theme_minimal()
+ggsave("reporte/figuras/03_distribucion_longitud.png", g3, width = 8, height = 5, dpi = 300)
 
-```{r}
-#| label: correlacion-spearman
+# 5.4 Vistas según rasgos del título
+etiquetas_rasgos <- c(usa_exclamacion = "Signos de exclamación",
+  usa_interrogacion = "Signos de interrogación", incluye_numeros = "Incluye números",
+  usa_separadores = "Usa separadores", usa_emojis = "Usa emojis", usa_hashtags = "Usa hashtags")
+g4 <- datos_eda |>
+  select(views, all_of(rasgos_titulo)) |>
+  pivot_longer(all_of(rasgos_titulo), names_to = "rasgo", values_to = "presente") |>
+  filter(!is.na(presente)) |>
+  mutate(rasgo = recode(rasgo, !!!etiquetas_rasgos), presente = if_else(presente, "Sí", "No")) |>
+  ggplot(aes(x = presente, y = views, fill = presente)) +
+  geom_boxplot(outlier.alpha = 0.12, show.legend = FALSE) +
+  scale_y_continuous(trans = "log1p", labels = label_number(scale_cut = cut_short_scale())) +
+  facet_wrap(~ rasgo, ncol = 3) +
+  labs(title = "Visualizaciones según características del título", x = "Presencia de la característica", y = "Visualizaciones (escala logarítmica)") +
+  theme_minimal()
+ggsave("reporte/figuras/04_vistas_por_rasgos_titulo.png", g4, width = 10, height = 6, dpi = 300)
 
-cor.test(
-  videos$longitud_titulo,
-  videos$views,
-  method = "spearman",
-  exact = FALSE
+# 5.5 Longitud del título frente a vistas
+g5 <- ggplot(datos_eda, aes(x = longitud_titulo, y = views)) +
+  geom_point(alpha = 0.15, color = "#5D6D7E") +
+  geom_smooth(method = "loess", se = TRUE, color = "#C0392B") +
+  scale_y_continuous(trans = "log1p", labels = label_number(scale_cut = cut_short_scale())) +
+  labs(title = "Longitud del título y visualizaciones", x = "Longitud del título (caracteres, con espacios)", y = "Visualizaciones (escala logarítmica)") +
+  theme_minimal()
+ggsave("reporte/figuras/05_longitud_vs_vistas.png", g5, width = 8, height = 5, dpi = 300)
+
+# 5.6 Porcentaje de mayúsculas frente a vistas
+g6 <- ggplot(datos_eda, aes(x = pct_mayusculas, y = views)) +
+  geom_point(alpha = 0.15, color = "#5D6D7E") +
+  geom_smooth(method = "loess", se = TRUE, color = "#D35400") +
+  scale_y_continuous(trans = "log1p", labels = label_number(scale_cut = cut_short_scale())) +
+  labs(title = "Porcentaje de mayúsculas y visualizaciones", x = "Porcentaje de mayúsculas", y = "Visualizaciones (escala logarítmica)") +
+  theme_minimal()
+ggsave("reporte/figuras/06_mayusculas_vs_vistas.png", g6, width = 8, height = 5, dpi = 300)
+
+# 5.7 Vistas por las 10 categorías más frecuentes
+top_10_categorias <- resumen_categorias |> slice_max(n_videos, n = 10, with_ties = FALSE)
+g7 <- datos_eda |>
+  semi_join(top_10_categorias, by = "categoria") |>
+  ggplot(aes(x = reorder(categoria, views, FUN = median, na.rm = TRUE), y = views)) +
+  geom_boxplot(fill = "#5499C7", outlier.alpha = 0.12) +
+  scale_y_continuous(trans = "log1p", labels = label_number(scale_cut = cut_short_scale())) +
+  coord_flip() +
+  labs(title = "Visualizaciones en las 10 categorías más frecuentes", x = NULL, y = "Visualizaciones (escala logarítmica)") +
+  theme_minimal()
+ggsave("reporte/figuras/07_vistas_por_categoria.png", g7, width = 9, height = 5.5, dpi = 300)
+
+# 5.8 Mapa de calor de correlaciones de Spearman
+datos_cor_largos <- as.data.frame(matriz_spearman) |>
+  rownames_to_column("variable_1") |>
+  pivot_longer(-variable_1, names_to = "variable_2", values_to = "rho")
+g8 <- ggplot(datos_cor_largos, aes(x = variable_1, y = variable_2, fill = rho)) +
+  geom_tile(color = "white") +
+  geom_text(aes(label = round(rho, 2)), size = 2.7) +
+  scale_fill_gradient2(low = "#2471A3", mid = "white", high = "#C0392B", limits = c(-1, 1)) +
+  labs(title = "Correlaciones de Spearman entre variables", x = NULL, y = NULL, fill = "Rho") +
+  theme_minimal() +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+ggsave("reporte/figuras/08_heatmap_spearman.png", g8, width = 10, height = 8, dpi = 300)
+
+# 6. Guardar tablas para el reporte Quarto ---------------------
+tablas_eda <- list(
+  resumen_general = resumen_general,
+  faltantes_por_variable = faltantes_por_variable,
+  resumen_categorias = resumen_categorias,
+  resumen_rasgos_titulo = resumen_rasgos_titulo,
+  matriz_spearman = matriz_spearman,
+  top_10_vistas = top_10_vistas
 )
-```
+write_rds(tablas_eda, "data/processed/03_tablas_eda.rds")
 
-# 11. Resumen de hallazgos
-
-Completar esta sección después de ejecutar el documento y revisar las tablas y gráficas. No se deben anticipar conclusiones sin observar los resultados.
-
-- **Calidad de los datos:** describir los valores faltantes y los registros repetidos encontrados.
-- **Popularidad:** comentar la forma de la distribución de visualizaciones y sus valores extremos.
-- **Títulos:** describir la longitud, el uso de mayúsculas y la presencia de exclamaciones.
-- **Asociaciones:** resumir lo observado entre características textuales y visualizaciones, sin afirmar causalidad.
-- **Categorías:** señalar si se observan diferencias descriptivas entre categorías y considerar el tamaño de cada grupo.
-
-# 12. Limitaciones
-
-1. El conjunto contiene videos que llegaron a tendencias; no representa todos los videos publicados en YouTube.
-2. El mismo video puede aparecer en varios días. Para el análisis principal se utiliza su primera aparición registrada.
-3. La popularidad también puede depender del canal, tema, audiencia, duración, miniatura, momento de publicación y promoción.
-4. Los datos corresponden al periodo histórico del conjunto (2017–2018) y no necesariamente describen el comportamiento actual de YouTube.
-5. Las asociaciones observadas no demuestran que el título cause más visualizaciones.
-6. `category_id` es un identificador categórico, no una variable ordinal.
+cat("\nEDA terminado.\n")
+cat("Tablas: data/processed/03_tablas_eda.rds\n")
+cat("Figuras: reporte/figuras/\n")

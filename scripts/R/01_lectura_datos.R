@@ -12,11 +12,11 @@ cat_df <- tibble(
 # 2. Leer dataset
 datos_raw <- read_csv(
   "data/raw/MXvideos.csv",
-  locale = locale(encoding = "Latin1"), # Para manejar acentos y caracteres especiales
+  locale = locale(encoding = "UTF-8"), 
   show_col_types = FALSE
 )
 
-# 3. Unir tablas
+# 3. Asignar categorías a los registros del dataset
 datos_unidos <- datos_raw |>
   left_join(cat_df, by = "category_id")
 

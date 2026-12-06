@@ -3,21 +3,6 @@ library(tidyverse)
 # 1. Cargar datos 
 datos_unidos <- read_rds("data/processed/01_crudo_unido.rds")
 
-# ========================================
-# Habia un error con los caracteres la solucion la hizo la IA
-reparar_utf8 <- function(x) {
-    bytes_latin1 <- iconv(x, from = "UTF-8", to = "latin1")
-    Encoding(bytes_latin1) <- "UTF-8"
-    invalida <- is.na(bytes_latin1) | !validUTF8(bytes_latin1)
-    if_else(invalida, x, bytes_latin1)
-}
-
-datos_unidos <- datos_unidos |>
-    mutate(title = reparar_utf8(title))
-
-
-# ========================================
-
 # glimpse(datos_unidos) Solo verificar la estructura de los datos
 glimpse(datos_unidos)
 dim(datos_unidos) # Dimension del dataset 40451 filas  y 17 columnas
@@ -38,7 +23,7 @@ datos_unidos <- datos_unidos |>
         categoria = case_when(
             category_id == 29 ~ "Nonprofits & Activism",
             .default = categoria
-    )
+        )
     )
 
 # Pa' verificar que ya no hay registros con categoría faltante
@@ -176,7 +161,9 @@ caracteristicas_titulo <- datos_unidos |>
         caracteres_sin_espacios > 0,
             round((num_letras / caracteres_sin_espacios) * 100, 2),
             0
-    )
+    ),
+    tasa_interaccion        = if_else(views > 0, (likes + dislikes + comment_count) / views, 0),
+    longitud_total          = str_length(title)
     )
 
 glimpse(caracteristicas_titulo)
@@ -190,7 +177,7 @@ datos_unidos <- datos_unidos |>
 
 # Tambien para caracteristiacs_titulo
 caracteristicas_titulo <- caracteristicas_titulo |>
-    select(video_id, title, starts_with("usa_"), num_palabras, num_letras, incluye_numeros, usa_separadores, usa_emojis, usa_hashtags, num_mayusculas, caracteres_sin_espacios, pct_mayusculas, pct_letras)
+    select(video_id, title, num_palabras, num_letras, incluye_numeros, usa_separadores, usa_emojis, usa_hashtags, num_mayusculas, caracteres_sin_espacios, pct_mayusculas, pct_letras, tasa_interaccion, usa_exclamacion, usa_interrogacion, longitud_total, tasa_interaccion)
 
 
 
