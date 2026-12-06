@@ -15,5 +15,7 @@
 *.aux
 *.out
 *.toc
+*.snm
+*.nav
 # Carpeta de Visual Studio Code
 *.vscode
