@@ -1,15 +1,11 @@
 
-# ============================================================
-# PROYECTO P7: TITULOS Y POPULARIDAD DE VIDEOS
-# ETAPA 03: ANALISIS EXPLORATORIO CON MUESTRA ESTADISTICA
-# ============================================================
+# Análisis Exploratorio 
 
 library(tidyverse)
 library(scales)
 
-# ============================================================
-# 1. CARGA DE DATOS PROCESADOS
-# ============================================================
+# 1. Cargamos los datos que usaremos para el análisis 
+
 
 ruta_limpio <- "data/processed/02_limpio.rds"
 ruta_caract <- "data/processed/02_caracteristicas_titulos.rds"
@@ -26,9 +22,7 @@ cat("Registros de datos limpios:", nrow(datos_limpios), "\n")
 cat("Registros de caracteristicas:", nrow(caracteristicas), "\n")
 
 
-# ============================================================
-# 2. UNION DE LOS ARCHIVOS
-# ============================================================
+# 2. Union de nuestros archivos 
 
 datos_eda <- datos_limpios |>
   left_join(
@@ -47,9 +41,7 @@ if (any(is.na(datos_eda$num_palabras))) {
 cat("Registros despues de la union:", nrow(datos_eda), "\n")
 
 
-# ============================================================
-# 3. CALCULO DEL TAMANO DE MUESTRA ESTADISTICA
-# ============================================================
+# 3. Calculo de tamaño de prueba estadistica 
 
 # Parametros:
 # Nivel de confianza: 95%
@@ -95,9 +87,7 @@ saveRDS(
 )
 
 
-# ============================================================
-# 4. CONSTRUCCION DE VARIABLES AUXILIARES
-# ============================================================
+# 4. Construccion de variables aleatorias 
 
 # Todos los analisis posteriores utilizan muestra_eda.
 
@@ -123,9 +113,7 @@ muestra_eda <- muestra_eda |>
 cat("Variables auxiliares calculadas sobre la muestra.\n")
 
 
-# ============================================================
-# 5. ESTADISTICA DESCRIPTIVA
-# ============================================================
+# 5. Estadistica descriptiva 
 
 # 5.1 Resumen numerico general
 
@@ -270,9 +258,7 @@ top_10_vistas <- muestra_eda |>
   slice_head(n = 10)
 
 
-# ============================================================
-# 6. GENERACION DE GRAFICAS
-# ============================================================
+# Generación de nuestras graficas 
 
 dir.create(
   "reporte/figuras",
