@@ -7,7 +7,7 @@ Repositorio reproducible del proyecto final de investigación aplicada para la u
 * **Docente:** Prof. Ricardo Ramos Aguilar
 * **Equipo:**
   * Jean (`@JeanB788`) — Arquitectura y Reproducibilidad
-  * Emmanuel (`@usuario-github-2`) — Datos, Limpieza y EDA
+  * Emmanuel (`@Drusss55p`) — Datos, Limpieza y EDA
   * Pablo (`@puchidag`) — Métodos y Experimentación
   * Angel (`@angelivvanparedes-ai`) — Investigación y Artículo LNCS
 
