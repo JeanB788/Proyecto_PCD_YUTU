@@ -44,8 +44,8 @@ YouTube es una plataforma en la que los creadores de contenido y las empresas bu
 El presente proyecto analiza la relación entre los rasgos textuales de los títulos de videos de YouTube y su popularidad, empleando el conjunto de datos `MXvideos.csv`, correspondiente a videos de México que ingresaron a la lista de tendencias. El estudio se centra en tres dimensiones estructurales del título:
 
 - **Longitud del título:** cantidad total de caracteres que componen la cadena de texto.
-- **Uso de mayúsculas:** proporción de letras mayúsculas respecto al total de letras alfabéticas del título.
-- **Signos de exclamación:** frecuencia absoluta de signos de cierre de exclamación (`!`) presentes en el título.
+- **Uso de mayúsculas:** proporción de letras mayúsculas respecto al total de caracteres/letras del título.
+- **Signos de exclamación:** presencia y frecuencia de signos de exclamación (`!` y `¡`) en el título.
 
 Por su parte, la popularidad se evalúa principalmente mediante el número de visualizaciones (`views`) y una tasa de interacción operacionalizada específicamente para esta investigación.
 
@@ -53,20 +53,9 @@ Por su parte, la popularidad se evalúa principalmente mediante el número de vi
 
 > ¿Existe una asociación entre las características textuales de los títulos de los videos de YouTube (longitud, uso de mayúsculas y signos de exclamación) y su popularidad, medida mediante visualizaciones y tasa de interacción, y cómo varía esta relación entre las diferentes categorías de contenido?
 
-## Relevancia y valor del estudio
-
-Esta investigación aporta evidencia cuantitativa para comprender cómo se vincula la presentación textual de un recurso audiovisual con el comportamiento de las audiencias digitales, sin pretender demostrar causalidad directa, sino identificar patrones estadísticos robustos en los datos disponibles:
-
-- **Creadores de contenido:** ofrece criterios empíricos para tomar decisiones editoriales fundamentadas en datos.
-- **Marketing digital:** contribuye al diseño, optimización y evaluación de estrategias de comunicación y posicionamiento.
-- **Empresas y organizaciones:** facilita la comprensión de los patrones de participación e interacción con contenido audiovisual.
-- **Investigación aplicada:** permite integrar técnicas de limpieza, análisis exploratorio e inferencia estadística sobre un problema real.
-
 ## Objetivo general y objetivos específicos
 
 **Objetivo general:** Analizar la relación entre las características textuales de los títulos de videos de YouTube y su popularidad, mediante técnicas estadísticas que permitan identificar patrones y asociaciones en las visualizaciones y la interacción de los usuarios.
-
-Para alcanzar dicho propósito, se establecen seis objetivos específicos de investigación:
 
 1. **Objetivo 1:** Identificar y describir las características textuales de los títulos (longitud, mayúsculas y signos de exclamación).
 2. **Objetivo 2:** Describir la distribución de visualizaciones, *likes*, *dislikes* y comentarios en el conjunto de datos.
@@ -77,57 +66,18 @@ Para alcanzar dicho propósito, se establecen seis objetivos específicos de inv
 
 ## Hipótesis de investigación
 
-El diseño inferencial del estudio se articula en torno a una hipótesis general y tres hipótesis específicas:
-
 - **Hipótesis General ($H_0$):** Las características textuales analizadas de los títulos no presentan asociación estadística con las medidas de popularidad e interacción de los videos.  
   **Alternativa ($H_1$):** Al menos una de las características textuales analizadas presenta asociación estadística con alguna medida de popularidad o interacción.
 
-1. **Longitud del título:**  
-   - $H_{01}$: La longitud del título no se asocia con las visualizaciones.  
-   - $H_{11}$: La longitud del título se asocia con las visualizaciones.
-2. **Signos de exclamación:**  
-   - $H_{02}$: La distribución de visualizaciones es igual entre videos cuyos títulos contienen signos de exclamación y aquellos que no.  
-   - $H_{12}$: Las distribuciones de visualizaciones difieren entre ambos grupos.
-3. **Uso de mayúsculas:**  
-   - $H_{03}$: La distribución de visualizaciones es igual entre los grupos definidos por el uso de mayúsculas.  
-   - $H_{13}$: Las distribuciones de visualizaciones difieren entre ambos grupos.
-
-## Arquitectura del proyecto en cinco etapas
-
-El desarrollo técnico del reporte se estructura siguiendo las cinco etapas fundamentales del ciclo de trabajo en ciencia de datos (**A. Obtención**, **B. Preparación**, **C. Exploración**, **D. Análisis** y **E. Evaluación**), garantizando trazabilidad desde la ingesta de los datos crudos hasta la valoración crítica de los resultados.
-
-| Etapa | Propósito Metodológico | Actividades Clave en el Proyecto | Artefactos / Código R |
-| :--- | :--- | :--- | :--- |
-| **A. Obtención** | Adquisición y verificación inicial de la fuente de información. | Lectura de `MXvideos.csv` con codificación `Windows-1252`, inspección de dimensiones y tipos de variables. | `paquetes`, `importar-datos` (`videos_original`) |
-| **B. Preparación** | Depuración, deduplicación e ingeniería de características. | Conteo de NAs, selección de primera aparición por `video_id`, cálculo de variables textuales y `tasa_interaccion`. | `faltantes`, `preparar-datos`, `variables-textuales` |
-| **C. Exploración** | Caracterización descriptiva y visualización de patrones. | Cálculo de media, mediana y DE; histograma de `views` (escala `log10`) y dispersión con suavizamiento LOESS. | `resumen-numerico`, `distribucion-vistas`, `longitud-vistas` |
-| **D. Análisis** | Contrastes de hipótesis y modelado estadístico multivariable. | Correlación de Spearman, pruebas de Wilcoxon de dos muestras y regresión lineal sobre `log1p(views)`. | `spearman-longitud-vistas`, `wilcoxon-*`, `modelo-regresion` |
-| **E. Evaluación** | Diagnóstico de supuestos, alcance práctico y limitaciones. | Gráficos de diagnóstico del modelo, valoración de tamaños del efecto e IC, y análisis de 6 sesgos clave. | `diagnostico-modelo`, Hipótesis y Limitaciones |
+1. **Longitud del título:** $H_{01}$: La longitud del título no se asocia con las visualizaciones vs. $H_{11}$: Existe asociación.
+2. **Signos de exclamación:** $H_{02}$: La distribución de visualizaciones es igual entre videos con y sin signos de exclamación vs. $H_{12}$: Difieren.
+3. **Uso de mayúsculas:** $H_{03}$: La distribución de visualizaciones es igual entre los grupos definidos por el uso de mayúsculas vs. $H_{13}$: Difieren.
 
 ---
 
 # Etapa A: Obtención de Datos
 
-## Descripción del conjunto de datos y unidad de observación
-
-La fuente primaria de información es el archivo `MXvideos.csv`, que recopila registros históricos de videos que alcanzaron la sección de tendencias de YouTube en México. La unidad de observación original corresponde a un video en una fecha específica de tendencia; en consecuencia, un mismo video puede figurar en múltiples filas si permaneció en tendencias durante varios días consecutivos.
-
-| Variable | Descripción | Rol y Uso en el Proyecto |
-| :--- | :--- | :--- |
-| `video_id` | Identificador alfanumérico único del video en YouTube. | Identificar registros repetidos y deduplicar por primera aparición. |
-| `trending_date` | Fecha en la que el video apareció en la lista de tendencias. | Ordenamiento cronológico y selección del primer registro. |
-| `title` | Título textual publicado del video. | Extracción de longitud, mayúsculas y signos de exclamación. |
-| `category_id` | Identificador numérico de la categoría temática del video. | Variable de estratificación y control en el modelo lineal. |
-| `views` | Número acumulado de visualizaciones al momento del registro. | Medida principal de popularidad (variable respuesta). |
-| `likes` | Cantidad acumulada de valoraciones positivas ('Me gusta'). | Componente numerador de la tasa de interacción. |
-| `dislikes` | Cantidad acumulada de valoraciones negativas ('No me gusta'). | Medida complementaria analizada de forma independiente. |
-| `comment_count` | Número total de comentarios recibidos por el video. | Componente numerador de la tasa de interacción. |
-| `publish_time` | Fecha y hora exacta de publicación original del video. | Referencia y contexto temporal del contenido. |
-| `channel_title` | Nombre del canal creador que publicó el video. | Variable descriptiva y de contextualización editorial. |
-
-## Importación y revisión estructural inicial
-
-Dentro de la estructura de carpetas del proyecto, el documento fuente (`.qmd`) reside en el directorio `reporte/` mientras que el archivo de datos crudos se aloja en `data/raw/`, por lo que la ruta relativa de lectura es `../data/raw/MXvideos.csv`. Para preservar adecuadamente caracteres propios del español (acentos, eñes y signos especiales en los títulos mexicanos), la importación se realiza especificando la codificación `Windows-1252` mediante el paquete `readr`.
+La fuente primaria de información es el archivo `MXvideos.csv` junto con el catálogo `MX_category_id.json` (Kaggle — *Trending YouTube Video Statistics*, México). Para garantizar la reproducibilidad y coherencia total con el flujo de scripts (`01_lectura_datos.R` y `02_limpieza_datos.R`), este reporte carga directamente los archivos procesados en formato `.rds` generados por el pipeline oficial del proyecto.
 
 ```{r}
 #| label: paquetes-e-importar-datos
@@ -138,88 +88,64 @@ library(stringr)
 library(broom)
 library(rstatix)
 
-videos_original <- readr::read_csv(
-  "../data/raw/MXvideos.csv",
-  locale = readr::locale(encoding = "Windows-1252"),
-  show_col_types = FALSE
-)
+set.seed(2026)
 
-glimpse(videos_original)
-dim(videos_original)
+# Cargar artefactos generados por 01_lectura_datos.R y 02_limpieza_datos.R
+videos_original <- readr::read_rds("../data/processed/01_crudo_unido.rds")
+datos_limpios <- readr::read_rds("../data/processed/02_limpio.rds")
+caracteristicas_titulos <- readr::read_rds("../data/processed/02_caracteristicas_titulos.rds")
+
+glimpse(datos_limpios)
+dim(datos_limpios)
 ```
 
 ---
 
 # Etapa B: Preparación de Datos
 
-## Auditoría de valores faltantes y criterios de limpieza
+## Auditoría de faltantes y deduplicación
 
-Antes de transformar o filtrar información, se ejecuta una auditoría sistemática de valores perdidos (`NA`) en todas las columnas y se verifican los rangos de las variables numéricas. Bajo un principio de rigor metodológico, ningún registro se elimina de forma automática: toda decisión de depuración debe quedar explícitamente documentada y justificada.
-
-## Deduplicación temporal por identificador de video
-
-Dado que un mismo video puede mantenerse en tendencias durante múltiples fechas, incluir todos los registros inflaría artificialmente el peso de los videos de mayor permanencia y violaría el supuesto de independencia entre observaciones. Por ello, para el análisis principal se conserva una única observación por `video_id` correspondiente a su primera aparición registrada en tendencias (tras convertir `trending_date` con el formato `%y.%d.%m` y ordenar cronológicamente). No obstante, se mantiene íntegro el objeto `videos_original` para caracterizar la persistencia temporal cuando resulte pertinente.
+En `02_limpieza_datos.R` se auditó la calidad del conjunto crudo (`40,451` registros), se reparó la codificación UTF-8 en `title`, se imputó la categoría `29` como `"Nonprofits & Activism"`, se eliminaron `516` registros con `video_id` corrupto y se deduplicó por `video_id` conservando el registro correspondiente al pico máximo de visualizaciones (`33,512` videos únicos).
 
 ```{r}
 #| label: faltantes-y-preparar-datos
 
 faltantes <- videos_original |>
-  summarise(across(everything(), ~ sum(is.na(.x)))) |>
-  pivot_longer(cols = everything(), names_to = "variable", values_to = "faltantes") |>
-  arrange(desc(faltantes))
+    summarise(across(everything(), ~ sum(is.na(.x)))) |>
+    pivot_longer(cols = everything(), names_to = "variable", values_to = "faltantes") |>
+    arrange(desc(faltantes))
 
 faltantes
 
-videos <- videos_original |>
-  mutate(
-    fecha_tendencia = as.Date(trending_date, format = "%y.%d.%m"),
-    publish_time = lubridate::ymd_hms(publish_time, quiet = TRUE)
-  ) |>
-  arrange(video_id, fecha_tendencia) |>
-  group_by(video_id) |>
-  slice_head(n = 1) |>
-  ungroup()
-
 tibble(
-  etapa = c("Registros originales", "Videos únicos"),
-  n = c(nrow(videos_original), nrow(videos))
+    etapa = c("Registros crudos unidos", "Videos únicos limpios"),
+    n = c(nrow(videos_original), nrow(datos_limpios))
 )
 ```
 
-## Construcción de variables textuales y métricas derivadas
+## Integración de variables textuales y métricas derivadas
 
-A partir del campo `title` (reemplazando posibles valores ausentes por cadenas vacías), se generan las variables explicativas y de respuesta que operacionalizan las preguntas de investigación:
-
-- `longitud_titulo`: número total de caracteres del título calculado con `str_length(titulo)`.
-- `proporcion_mayusculas`: cociente entre letras mayúsculas (`[A-ZÁÉÍÓÚÜÑ]`) y el total de letras alfabéticas (`[[:alpha:]]`). Esta normalización evita penalizar títulos que contienen espacios, dígitos o signos de puntuación.
-- `usa_mayusculas`: indicador binario (`TRUE`/`FALSE`) que identifica títulos con una proporción de mayúsculas mayor o igual al 50% (`proporcion_mayusculas >= 0.5`).
-- `cantidad_exclamaciones` y `usa_exclamacion`: conteo exacto de signos `!` mediante `str_count(titulo, fixed("!"))` y su indicador binario asociado (`cantidad_exclamaciones > 0`).
-- `tasa_interaccion`: definida operacionalmente como `(likes + comment_count) / views` para todo video con `views > 0`. Se reporta como proporción o porcentaje; los `dislikes` se reservan para análisis complementarios por separado.
+Unimos `02_limpio.rds` con `02_caracteristicas_titulos.rds` mediante la llave primaria `video_id` y calculamos las métricas complementarias requeridas para el análisis exploratorio y el modelado.
 
 ```{r}
 #| label: variables-textuales
 
-videos <- videos |>
+videos <- datos_limpios |>
+  left_join(caracteristicas_titulos |> select(-any_of("title")), by = "video_id") |>
   mutate(
-    titulo = replace_na(title, ""),
-    longitud_titulo = str_length(titulo),
-    total_letras = str_count(titulo, "[[:alpha:]]"),
-    letras_mayusculas = str_count(titulo, "[A-ZÁÉÍÓÚÜÑ]"),
-    proporcion_mayusculas = if_else(total_letras > 0, letras_mayusculas / total_letras, NA_real_),
-    cantidad_exclamaciones = str_count(titulo, fixed("!")),
-    usa_exclamacion = cantidad_exclamaciones > 0,
+    titulo = replace_na(.data$title, ""),
+    longitud_titulo = nchar(titulo, type = "chars"),
+    proporcion_mayusculas = if_else(num_letras > 0, num_mayusculas / num_letras, NA_real_),
+    cantidad_exclamaciones = str_count(titulo, "[!¡]"),
     usa_mayusculas = proporcion_mayusculas >= 0.5,
     tasa_interaccion = if_else(views > 0, (likes + comment_count) / views, NA_real_)
   )
 ```
-
 ---
 
 # Etapa C: Exploración de Datos (EDA)
 
 ## Estadísticos descriptivos para distribuciones asimétricas
-
-En plataformas digitales como YouTube, las métricas de popularidad suelen exhibir una fuerte asimetría positiva debido a la presencia de videos virales con millones de reproducciones frente a una mayoría con volúmenes moderados. Para evitar distorsiones derivadas de valores extremos, la etapa exploratoria combina medidas paramétricas (media y desviación estándar) con estadísticos robustos de posición (mediana) tanto para las visualizaciones como para la longitud del título y la tasa de interacción.
 
 ```{r}
 #| label: resumen-numerico
@@ -230,6 +156,7 @@ videos |>
     vistas_media = mean(views, na.rm = TRUE),
     vistas_mediana = median(views, na.rm = TRUE),
     vistas_sd = sd(views, na.rm = TRUE),
+    vistas_riq = IQR(views, na.rm = TRUE),
     longitud_media = mean(longitud_titulo, na.rm = TRUE),
     longitud_mediana = median(longitud_titulo, na.rm = TRUE),
     interaccion_mediana = median(tasa_interaccion, na.rm = TRUE)
@@ -238,24 +165,19 @@ videos |>
 
 ## Análisis gráfico de distribución y relación bivariada
 
-La exploración visual se apoya en dos representaciones gráficas complementarias:
-
-- **Histograma de visualizaciones en escala logarítmica:** aplica una transformación `scale_x_log10()` sobre `views` con 40 intervalos (*bins*) para inspeccionar la forma, dispersión y posible multimodalidad de la popularidad a lo largo de distintos órdenes de magnitud.
-- **Diagrama de dispersión con suavizamiento LOESS:** relaciona `longitud_titulo` en el eje horizontal con `views` (en escala logarítmica) en el eje vertical, incorporando transparencia (`alpha = 0.25`) para mitigar la superposición de puntos y una curva de regresión local no paramétrica (`geom_smooth(method = "loess")`) con banda de confianza para detectar tendencias no lineales.
-
 ```{r}
 #| label: distribucion-vistas
 #| fig-cap: "Distribución de visualizaciones por video en escala logarítmica."
 
 ggplot(videos, aes(x = views)) +
-  geom_histogram(bins = 40, fill = "#2C7BB6", color = "white") +
-  scale_x_log10() +
-  labs(
-    title = "Distribución de visualizaciones por video",
-    x = "Visualizaciones (escala logarítmica)",
-    y = "Número de videos"
-  ) +
-  theme_minimal()
+    geom_histogram(bins = 40, fill = "#2C7BB6", color = "white") +
+    scale_x_log10() +
+    labs(
+        title = "Distribución de visualizaciones por video",
+        x = "Visualizaciones (escala logarítmica)",
+        y = "Número de videos"
+    ) +
+    theme_minimal()
 ```
 
 ```{r}
@@ -263,42 +185,22 @@ ggplot(videos, aes(x = views)) +
 #| fig-cap: "Relación entre la longitud del título y las visualizaciones (suavizamiento LOESS)."
 
 ggplot(videos, aes(x = longitud_titulo, y = views)) +
-  geom_point(alpha = 0.25) +
-  scale_y_log10() +
-  geom_smooth(method = "loess", se = TRUE) +
-  labs(
-    title = "Longitud del título y visualizaciones",
-    x = "Longitud del título (caracteres)",
-    y = "Visualizaciones (escala logarítmica)"
-  ) +
-  theme_minimal()
+    geom_point(alpha = 0.25) +
+    scale_y_log10() +
+    geom_smooth(method = "loess", se = TRUE) +
+    labs(
+        title = "Longitud del título y visualizaciones",
+        x = "Longitud del título (caracteres)",
+        y = "Visualizaciones (escala logarítmica)"
+    ) +
+    theme_minimal()
 ```
-
-::: {.callout-note}
-### Figuras complementarias del repositorio
-Adicionalmente, el repositorio cuenta con gráficas pregeneradas del análisis exploratorio en `reporte/figuras/` (como `04_vistas_por_rasgos_titulo.png`, `06_mayusculas_vs_vistas.png`, `07_vistas_por_categoria.png` y `08_heatmap_spearman.png`) que pueden incrustarse directamente mediante sintaxis Markdown, por ejemplo: `![Visualizaciones por categoría](figuras/07_vistas_por_categoria.png)`.
-:::
 
 ---
 
 # Etapa D: Análisis Estadístico y Modelado
 
-## Estrategia analítica alineada a las preguntas de investigación
-
-La selección de pruebas estadísticas responde directamente a la naturaleza de las variables y a la ausencia de normalidad en las métricas de popularidad. La siguiente matriz sintetiza el diseño analítico propuesto:
-
-| Pregunta Específica | Método Estadístico Propuesto | Resultados a Reportar |
-| :--- | :--- | :--- |
-| ¿La longitud del título se asocia con las visualizaciones? | Correlación de rangos de Spearman | Coeficiente $\rho$, valor $p$ e intervalo de confianza. |
-| ¿Difieren las visualizaciones entre títulos con y sin exclamaciones? | Prueba de Wilcoxon de dos muestras | Diferencia de distribución, estadístico $W$ y tamaño del efecto. |
-| ¿Difieren las visualizaciones según el uso de mayúsculas ($\ge 50\%$)? | Prueba de Wilcoxon de dos muestras | Diferencia de distribución, estadístico $W$ y tamaño del efecto. |
-| ¿Qué asociación conjunta presentan las características del título con las visualizaciones? | Regresión lineal múltiple sobre `log1p(views)` | Coeficientes estimados, IC al 95% y diagnóstico de residuos. |
-| ¿Cambian los patrones entre categorías de contenido? | Análisis estratificado por `category_id` | Comparaciones entre categorías y tamaños de cada grupo. |
-
 ## Correlación no paramétrica y comparación de grupos
-
-- **Correlación de Spearman (`longitud_titulo` vs. `views`):** se selecciona este coeficiente basado en rangos porque permite cuantificar asociaciones monotónicas (crecientes o decrecientes) sin exigir linealidad estricta ni distribución normal bivariada, siendo robusto frente a valores atípicos extremos.
-- **Pruebas de Wilcoxon de dos muestras (Mann-Whitney):** se emplean para contrastar las distribuciones de visualizaciones entre grupos independientes definidos por variables dicotómicas: (a) presencia vs. ausencia de signos de exclamación (`usa_exclamacion`) y (b) uso predominante de mayúsculas frente a uso menor al 50% (`usa_mayusculas`). Dado que el umbral del 50% constituye una discretización operacional, su distribución se inspecciona y se interpreta con cautela.
 
 ```{r}
 #| label: spearman-y-wilcoxon
@@ -308,26 +210,24 @@ cor.test(videos$longitud_titulo, videos$views, method = "spearman", exact = FALS
 
 # 2. Comparación por signos de exclamación
 videos |>
-  filter(!is.na(views)) |>
-  wilcox_test(views ~ usa_exclamacion, exact = FALSE)
+    filter(!is.na(views)) |>
+    wilcox_test(views ~ usa_exclamacion, exact = FALSE)
 
 # 3. Comparación por uso de mayúsculas (>= 50%)
 videos |>
-  filter(!is.na(views), !is.na(usa_mayusculas)) |>
-  wilcox_test(views ~ usa_mayusculas, exact = FALSE)
+    filter(!is.na(views), !is.na(usa_mayusculas)) |>
+    wilcox_test(views ~ usa_mayusculas, exact = FALSE)
 ```
 
 ## Modelo de regresión lineal exploratorio y diagnóstico
-
-Para evaluar simultáneamente la contribución parcial de cada característica textual manteniendo constante la categoría del video, se ajusta un modelo lineal exploratorio tomando como variable dependiente `log1p(views)` (logaritmo natural de `views + 1`) para estabilizar la varianza y mitigar la asimetría derecha. La variable `category_id` se incorpora como factor categórico (`factor(category_id)`). Posteriormente, se generan los cuatro gráficos estándar de diagnóstico del modelo (residuos vs. valores ajustados, gráfico Q-Q normal, escala-ubicación y residuos vs. apalancamiento) para verificar el cumplimiento de supuestos.
 
 ```{r}
 #| label: modelo-regresion
 
 modelo <- lm(
-  log1p(views) ~ longitud_titulo + proporcion_mayusculas +
-    cantidad_exclamaciones + factor(category_id),
-  data = videos
+    log1p(views) ~ longitud_titulo + proporcion_mayusculas +
+        cantidad_exclamaciones + factor(categoria),
+    data = videos
 )
 
 broom::tidy(modelo, conf.int = TRUE)
@@ -346,42 +246,14 @@ par(mfrow = c(1, 1))
 
 ---
 
-# Etapa E: Evaluación, Resultados Esperados y Limitaciones
+# Etapa E: Evaluación y Limitaciones
 
-## Criterios de evaluación estadística y relevancia práctica
-
-En conjuntos de datos con un tamaño muestral elevado, diferencias numéricamente pequeñas pueden arrojar valores $p$ estadísticamente significativos sin poseer relevancia editorial o práctica. Por ello, la etapa de evaluación exige interpretar cada contraste de hipótesis de manera conjunta con:
-
-- **Magnitud y tamaño del efecto:** cuantificación de qué tan grande es la diferencia o correlación observada más allá del umbral de significancia.
-- **Dirección de la asociación:** sentido positivo o negativo de la relación entre los rasgos del título y las métricas de respuesta.
-- **Incertidumbre estadística:** reporte sistemático de intervalos de confianza (por ejemplo, `conf.int = TRUE` en `broom::tidy`) para delimitar el rango plausible de los parámetros poblacionales.
-
-## Resultados esperados y protocolo de redacción
-
-Se anticipa identificar si determinados rasgos textuales mantienen asociaciones consistentes con las visualizaciones y la tasa de interacción, así como detectar posibles variaciones entre categorías temáticas. No obstante, dado que el éxito de un video responde a múltiples factores audiovisuales y algorítmicos, no se espera que una característica aislada del título explique por sí sola la popularidad. Conforme a las buenas prácticas de investigación reproducible, la redacción definitiva de hallazgos numéricos se basa estrictamente en la ejecución del flujo completo sobre los datos, evitando cualquier afirmación de tipo causal.
-
-## Evaluación crítica de limitaciones y posibles sesgos
-
-Para asegurar una interpretación honesta y rigurosa de los resultados, se documentan seis limitaciones estructurales del estudio:
+Para asegurar una interpretación rigurosa de los resultados, se documentan las principales limitaciones estructurales del estudio:
 
 | Dimensión / Sesgo | Descripción del Riesgo Metodológico e Implicación Analítica |
 | :--- | :--- |
-| **Sesgo de selección** | El archivo `MXvideos.csv` contiene únicamente videos que lograron ingresar a tendencias; por tanto, la muestra no es representativa de la totalidad de videos publicados en YouTube. |
-| **Repetición temporal de videos** | Algunos videos permanecen en tendencias durante varios días. Aunque seleccionar la primera aparición evita duplicados en el análisis principal, no elimina por completo los sesgos asociados a la dinámica temporal. |
-| **Factores no observados (confusores)** | Las visualizaciones y la interacción dependen también de variables ausentes o no modeladas, como la autoridad del canal, la miniatura (*thumbnail*), la duración, el tema, la hora de publicación y campañas de promoción. |
-| **Antigüedad de los datos** | Los registros corresponden al periodo 2017–2018, por lo que los patrones detectados reflejan el ecosistema de YouTube en esa ventana temporal y no necesariamente el comportamiento actual de la plataforma. |
-| **Asociación vs. Causalidad** | El diseño observacional y los métodos estadísticos empleados permiten detectar correlaciones y diferencias distribucionales, pero no demuestran que modificar el título cause un aumento en las visualizaciones. |
-| **Naturaleza de `category_id`** | Aunque se codifica mediante números enteros, `category_id` es una variable estrictamente nominal; debe tratarse como factor categórico y jamás como una escala numérica ordenada. |
-
----
-
-# Referencias
-
-1. Kaggle. *Trending YouTube Video Statistics — archivo de México (`MXvideos.csv`)*. Conjunto de datos distribuido a través de Kaggle.
-2. Dan (2025). *Títulos y descripciones de YouTube que consiguen clics*. SocialKit. <https://socialk.it/es/blog/youtube-titles-and-descriptions-guide>
-3. YouTube. *Títulos y miniaturas: info y sugerencias*. Ayuda de Google. <https://support.google.com/youtube/answer/12340300?hl=es-MX>
-4. DashThis (2026). *YouTube Metrics: The 12 that actually matter in 2026*. DashThis. <https://es.dashthis.com/blog/youtube-metrics/>
-5. UNAM Global (2018). *Facebook da recomendaciones para detectar 'fake news'*. Universidad Nacional Autónoma de México. <https://unamglobal.unam.mx/global_revista/facebook-da-recomendaciones-para-detectar-fake-news/>
-6. Brian (2022). *Descripción de vídeo en YouTube*. Semrush Blog. <https://es.semrush.com/blog/descripcion-video-youtube/>
-7. McLachlan, S. (2024). *¿Cómo funciona el algoritmo de YouTube? La guía completa para 2024*. Hootsuite. <https://blog.hootsuite.com/es/algoritmo-de-youtube/>
-8. TopicTree. *How Long Should My YouTube Title Be for Optimal Discoverability?* TopicTree. <https://www.topictree.com/blog/how-long-should-my-youtube-title-be-for-optimal-discoverability>
+| **Sesgo de selección** | `MXvideos.csv` contiene únicamente videos que ingresaron a tendencias; no representa al universo total de YouTube. |
+| **Repetición temporal** | Se deduplicó por pico máximo de vistas (`dias_tendencia` entre 1 y 4 días); se requiere análisis de sensibilidad frente al conjunto completo. |
+| **Variables confusoras** | Factores no observados como miniatura, autoridad del canal, duración y algoritmo de recomendación influyen en las vistas. |
+| **Antigüedad de los datos** | Los registros corresponden al periodo 2017–2018. |
+| **Asociación vs. Causalidad** | El diseño observacional permite estimar asociaciones estadísticas, pero no relaciones causales. |

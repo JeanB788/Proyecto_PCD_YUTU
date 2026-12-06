@@ -1,0 +1,5 @@
+source("scripts/R/01_lectura_datos.R")
+source("scripts/R/02_limpieza_datos.R")
+source("scripts/R/03_analisis_exploratorio.R")
+source("scripts/R/04_modelado.R")
+message("Flujo completo ejecutado exitosamente. Ahora puedes renderizar reporte/reporte.qmd.")

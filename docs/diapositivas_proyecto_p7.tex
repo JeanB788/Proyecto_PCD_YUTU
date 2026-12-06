@@ -1,0 +1,167 @@
+\documentclass[11pt, aspectratio=169]{beamer}
+\usetheme{Madrid}
+\usecolortheme{default}
+
+\usepackage{fontspec}
+\usepackage[spanish, provide=*]{babel}
+\babelfont{rm}{Noto Sans}
+\babelfont{sf}{Noto Sans}
+\usepackage{booktabs}
+
+\title[Proyecto Final P7]{Rasgos Textuales del Título y Popularidad de Videos en Tendencia (YouTube México)}
+\subtitle{Programación para Ciencia de Datos --- Prof. Ricardo Ramos Aguilar}
+\author[Equipo P7]{Jean Alessandro Bautista Aguilar \and Pablo Uchida García \and Emmanuel Molina Salinas \and Angel Ivvan Paredes Gonzalez}
+\institute[UPIIT-IPN]{Instituto Politécnico Nacional (IPN) \\ Unidad Profesional Interdisciplinaria de Ingeniería Campus Tlaxcala (UPIIT)}
+\date{4 de diciembre de 2026}
+
+\begin{document}
+
+% Diapositiva 1: Portada
+\begin{frame}
+  \titlepage
+\end{frame}
+
+% Diapositiva 2: Problema, Pregunta y Objetivo
+\begin{frame}{1. Problema, Pregunta de Investigación y Objetivo}
+  \begin{block}{Problema y justificación}
+    El título es uno de los primeros elementos visibles de un video en YouTube, pero suele redactarse por intuición editorial. Evaluar su asociación empírica con la popularidad permite tomar decisiones basadas en evidencia.
+  \end{block}
+  \vspace{0.3cm}
+  \textbf{Pregunta de investigación:}
+  \begin{itemize}
+    \item ¿Se asocian la longitud, el uso de mayúsculas y los signos de exclamación del título con las vistas y la tasa de interacción en videos en tendencia de México?
+  \end{itemize}
+  \vspace{0.2cm}
+  \textbf{Objetivo general:}
+  \begin{itemize}
+    \item Extraer rasgos textuales mediante expresiones regulares en R y evaluar su asociación estadística con la popularidad y la interacción.
+  \end{itemize}
+\end{frame}
+
+% Diapositiva 3: Antecedentes
+\begin{frame}{2. Fundamentación y Antecedentes}
+  \begin{itemize}
+    \item \textbf{Rasgos editoriales y atención digital:} La literatura sobre \textit{clickbait} y plataformas de video sugiere que elementos visuales y léxicos (mayúsculas, puntuación expresiva y longitud) buscan incrementar la tasa de clics.
+    \item \textbf{Métricas de desempeño:} Las vistas presentan distribuciones altamente sesgadas a la derecha (ley de potencias), por lo que requieren medidas robustas (mediana, RIQ) y transformaciones logarítmicas.
+    \item \textbf{Sesgo en listas de tendencia:} Los estudios sobre tendencias advierten sobre el sesgo de selección al observar únicamente contenido que superó el filtro algorítmico.
+  \end{itemize}
+  \vspace{0.3cm}
+  \footnotesize{\textit{Nota para el equipo: sustituir estos puntos por las citas exactas de al menos 3 artículos académicos de su sección de Trabajos Relacionados (Criterio 2.2).}}
+\end{frame}
+
+% Diapositiva 4: Datos y Preparación
+\begin{frame}{3. Fuente de Datos y Preparación}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{Fuente y cobertura:}
+      \begin{itemize}
+        \item \textit{Trending YouTube Video Statistics} (Kaggle, México: \texttt{MXvideos.csv} y \texttt{MX\_category\_id.json}).
+        \item Periodo en tendencia: 2017-11-14 a 2018-06-14.
+        \item Unidad de observación: video único (\texttt{video\_id}) en su pico máximo de vistas.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \textbf{Auditoría de limpieza ($n$):}
+      \begin{itemize}
+        \item Registros crudos importados: \textbf{40,451}.
+        \item Descartados por \texttt{video\_id} corrupto: \textbf{516} (1.28\%).
+        \item Videos únicos finales: \textbf{33,512} (0 faltantes).
+        \item Reparación UTF-8 e imputación de categoría 29 (\textit{Nonprofits \& Activism}).
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% Diapositiva 5: Operacionalización y Herramientas
+\begin{frame}{4. Operacionalización de Variables y Herramientas en R}
+  \begin{table}
+    \centering
+    \footnotesize
+    \begin{tabular}{lll}
+      \toprule
+      \textbf{Dimensión} & \textbf{Variable} & \textbf{Medición / Fórmula} \\
+      \midrule
+      Longitud & \texttt{longitud\_titulo}, \texttt{num\_palabras} & Caracteres totales y tokens (\texttt{stringr}) \\
+      Mayúsculas & \texttt{num\_mayusculas}, \texttt{proporcion\_mayusculas} & Conteo y proporción sobre letras \\
+      Exclamación & \texttt{usa\_exclamacion}, \texttt{cantidad\_exclamaciones} & Detección y conteo de \texttt{!} y \texttt{¡} \\
+      Popularidad & \texttt{views}, \texttt{log1p(views)} & Reproducciones y escala logarítmica \\
+      Interacción & \texttt{tasa\_interaccion} & $(\text{likes} + \text{comment\_count}) / \text{views}$ \\
+      \bottomrule
+    \end{tabular}
+  \end{table}
+  \vspace{0.2cm}
+  \textbf{Ecosistema reproducible:} R, \texttt{tidyverse}, \texttt{stringr}, \texttt{rstatix}, \texttt{broom}, \texttt{ggplot2}, Quarto, Git/GitHub y \texttt{renv} (\texttt{set.seed(2026)}).
+\end{frame}
+
+% Diapositiva 6: Metodología y Supuestos
+\begin{frame}{5. Estrategia Metodológica y Supuestos}
+  \begin{itemize}
+    \item \textbf{Correlación de Spearman:} Elegida por asimetría extrema y colas pesadas en \texttt{views}. Supuesto: relación monotónica; se reporta $\rho$ con intervalo de confianza.
+    \item \textbf{Prueba de Wilcoxon (dos muestras):} Contrasta distribuciones de vistas según presencia de exclamaciones y uso predominante de mayúsculas ($\ge 50\%$). Supuesto: independencia tras deduplicación; se acompaña de tamaño del efecto.
+    \item \textbf{Regresión lineal sobre \texttt{log1p(views)}:} Evalúa asociación conjunta controlando por categoría. Supuestos verificados mediante gráficos diagnósticos (residuos, Q-Q, homocedasticidad y apalancamiento).
+  \end{itemize}
+\end{frame}
+
+% Diapositiva 7: Experimentación
+\begin{frame}{6. Experimentación y Validación}
+  \begin{itemize}
+    \item \textbf{Experimento 1 --- Estratificación por categoría:} Comparación de asociaciones entre las principales categorías de YouTube México aplicando corrección de Holm por comparaciones múltiples.
+    \item \textbf{Experimento 2 --- Sensibilidad a videos repetidos:} Contraste entre el conjunto deduplicado por pico de vistas ($n = 33{,}512$) y el conjunto completo con apariciones en días sucesivos ($n = 40{,}451$).
+    \item \textbf{Evaluación frente a línea base:} Comparación del modelo lineal de rasgos textuales contra un modelo nulo (media) mediante RMSE, MAE y $R^2$ en conjunto de prueba / validación cruzada.
+  \end{itemize}
+\end{frame}
+
+% Diapositiva 8: Resultados Principales
+\begin{frame}{7. Resultados Principales}
+  \begin{table}
+    \centering
+    \footnotesize
+    \begin{tabular}{lll}
+      \toprule
+      \textbf{Análisis} & \textbf{Estimación e IC 95\%} & \textbf{Interpretación práctica} \\
+      \midrule
+      Spearman (longitud vs. vistas) & $[\text{Insertar } \rho \text{ e IC}]$ & $[\text{Dirección y magnitud}]$ \\
+      Wilcoxon (exclamación) & $[\text{Insertar } W, p \text{ y efecto } r]$ & $[\text{Diferencia de medianas}]$ \\
+      Wilcoxon (mayúsculas $\ge 50\%$) & $[\text{Insertar } W, p \text{ y efecto } r]$ & $[\text{Diferencia de medianas}]$ \\
+      Regresión vs. Línea base & $[\text{Insertar RMSE, MAE, } R^2]$ & $[\text{Poder explicativo real}]$ \\
+      \bottomrule
+    \end{tabular}
+  \end{table}
+  \vspace{0.2cm}
+  \textbf{Nota clave:} Todos los resultados se interpretan estrictamente en términos de \textbf{asociación} (magnitud e incertidumbre), nunca de causalidad.
+\end{frame}
+
+% Diapositiva 9: Demostración en Vivo
+\begin{frame}{8. Demostración en Vivo (5 minutos)}
+  \begin{block}{Flujo reproducible en sesión limpia}
+    \begin{enumerate}
+      \item Apertura del proyecto \texttt{Proyecto\_PCD\_YUTU.Rproj} con rutas relativas.
+      \item Ejecución de \texttt{source("scripts/R/05\_main.R")} para regenerar datos limpios, EDA y modelos.
+      \item Inspección directa de un resultado clave en consola y renderizado del reporte en Quarto (\texttt{reporte/reporte.qmd}).
+    \end{enumerate}
+  \end{block}
+\end{frame}
+
+% Diapositiva 10: Conclusiones y Limitaciones
+\begin{frame}{9. Conclusiones y Limitaciones}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{Conclusiones:}
+      \begin{itemize}
+        \item Respuesta directa a la pregunta de investigación con base en la magnitud de los efectos observados.
+        \item El texto del título aporta una señal limitada frente a otros factores de la plataforma.
+        \item Trabajo futuro: incorporar análisis de miniaturas y tamaño del canal.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \textbf{Limitaciones clave:}
+      \begin{itemize}
+        \item \textbf{Sesgo de selección:} solo videos que llegaron a tendencias en México.
+        \item \textbf{Variables confusoras:} miniatura, suscriptores, duración y algoritmo.
+        \item \textbf{Ventana temporal:} datos de 2017--2018.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\end{document}
